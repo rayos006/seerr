@@ -12,6 +12,7 @@ import {
   snapshotFromChaptarr,
   upsertMetadata,
 } from '@server/extensions/audiobooks/lib/metadata';
+import { linkPlexItems } from '@server/extensions/audiobooks/lib/plex';
 import {
   chaptarrFor,
   getChaptarrServers,
@@ -136,6 +137,12 @@ class ChaptarrScanner {
       }
     }
     await this.fillMissingCovers();
+    await linkPlexItems().catch((e: Error) =>
+      logger.debug('Could not link audiobooks to Plex', {
+        label: 'Audiobooks',
+        errorMessage: e.message,
+      })
+    );
     return result;
   }
 
