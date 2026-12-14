@@ -1,8 +1,9 @@
 import Image from 'next/image';
 
 /**
- * Audiobook covers are near-square. Drawn contained on a blurred copy of
- * itself so they sit in the same 2:3 slots as movie/series posters.
+ * Audiobook art is drawn in a centred square over a blurred, darkened copy
+ * of itself, so every card looks the same whether the source is a square
+ * audiobook cover or a tall print cover (the fallback).
  */
 const AudiobookCover = ({
   src,
@@ -13,28 +14,40 @@ const AudiobookCover = ({
   alt?: string;
   className?: string;
 }) => {
-  const url = src || '/images/seerr_poster_not_found_logo_top.png';
-  return (
-    <div
-      className={`absolute inset-0 overflow-hidden bg-gray-800 ${className}`}
-    >
-      {src && (
+  if (!src) {
+    return (
+      <div className={`absolute inset-0 bg-gray-800 ${className}`}>
         <Image
           unoptimized
-          src={url}
-          alt=""
+          src="/images/seerr_poster_not_found_logo_top.png"
+          alt={alt}
           fill
-          aria-hidden
-          className="scale-125 object-cover opacity-50 blur-xl"
+          className="object-cover"
         />
-      )}
+      </div>
+    );
+  }
+  return (
+    <div
+      className={`absolute inset-0 overflow-hidden bg-gray-900 ${className}`}
+    >
       <Image
         unoptimized
-        src={url}
-        alt={alt}
+        src={src}
+        alt=""
         fill
-        className={src ? 'object-contain' : 'object-cover'}
+        aria-hidden
+        className="scale-150 object-cover opacity-70 blur-3xl brightness-75"
       />
+      <div className="absolute inset-x-0 top-1/2 aspect-square -translate-y-1/2">
+        <Image
+          unoptimized
+          src={src}
+          alt={alt}
+          fill
+          className="object-contain drop-shadow-lg"
+        />
+      </div>
     </div>
   );
 };

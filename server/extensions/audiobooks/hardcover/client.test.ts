@@ -52,6 +52,30 @@ describe('HardcoverClient audiobook-only lists', () => {
         },
       },
     });
+    replies.push({
+      books: [
+        {
+          ...book(1, true),
+          audiobook: [
+            {
+              id: 11,
+              language_id: 51,
+              image: { url: 'de.jpg', width: 2400, height: 2400 },
+            },
+            {
+              id: 12,
+              language_id: 1,
+              image: { url: 'thumb.jpg', width: 98, height: 98 },
+            },
+            {
+              id: 13,
+              language_id: 1,
+              image: { url: 'en.jpg', width: 1024, height: 1024 },
+            },
+          ],
+        },
+      ],
+    });
     const page = await client().searchAudiobooks('  Dungeon  Crawler ');
 
     assert.match(sent[0].query, /filter_by: "has_audiobook:true"/);
@@ -60,6 +84,8 @@ describe('HardcoverClient audiobook-only lists', () => {
       page.results.map((r) => r.id),
       [1]
     );
+    // English, full-size, square audiobook cover wins over German/thumbnail.
+    assert.equal(page.results[0].coverUrl, 'en.jpg');
   });
 
   it('filters trending in the query and pages the audiobooks locally', async () => {
@@ -101,5 +127,34 @@ describe('HardcoverClient audiobook-only lists', () => {
       limit: 20,
       offset: 0,
     });
+  });
+});
+
+describe('pickEdition', () => {
+  it('prefers English, a real square cover, an ASIN, then popularity', async () => {
+    const { pickEdition } =
+      await import('@server/extensions/audiobooks/hardcover/client');
+    const img = (w: number, h = w) => ({
+      url: `${w}x${h}`,
+      width: w,
+      height: h,
+    });
+    assert.equal(
+      pickEdition([
+        { id: 1, language_id: 1, image: img(98) },
+        { id: 2, language_id: 51, image: img(2400), asin: 'B0DE' },
+        { id: 3, language_id: 1, image: img(1024) },
+        { id: 4, language_id: 1, image: img(1024), asin: 'B0EN' },
+      ])?.id,
+      4
+    );
+    assert.equal(
+      pickEdition([
+        { id: 1, language_id: 185, image: img(1024, 1472) },
+        { id: 2, language_id: null, image: img(500) },
+      ])?.id,
+      2
+    );
+    assert.equal(pickEdition([]), undefined);
   });
 });

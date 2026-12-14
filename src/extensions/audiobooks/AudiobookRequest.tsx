@@ -196,7 +196,7 @@ const AudiobookRequest = ({
   const heading = (
     <>
       <div className="text-xs font-medium text-white">
-        <span className="mr-2 rounded-full bg-amber-600/80 px-2 uppercase tracking-wider">
+        <span className="mr-2 rounded-full border border-orange-500 bg-orange-600 px-2 uppercase tracking-wider">
           Audiobook
         </span>
         {book?.releaseYear}

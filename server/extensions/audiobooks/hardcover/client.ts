@@ -3,7 +3,7 @@
  *
  * Every request goes through HardcoverCache; nothing here calls the API
  * directly. Budget per user action:
- *   search page        1 call  (cached 24h)
+ *   search page        2 calls (search 24h + covers batch 7d)
  *   book detail        1 call  (cached 7d)
  *   trending           2 calls a day for all pages (cached 12h / 7d)
  *   popular / new      1 call per page (cached 24h)
@@ -80,9 +80,15 @@ interface RawEdition {
   asin?: string | null;
   audio_seconds?: number | null;
   release_date?: string | null;
-  image?: { url?: string } | null;
+  image?: RawImage | null;
+  language_id?: number | null;
   publisher?: { name?: string } | null;
   contributions?: RawContribution[];
+}
+interface RawImage {
+  url?: string;
+  width?: number | null;
+  height?: number | null;
 }
 interface RawBook {
   id: number;
@@ -115,6 +121,10 @@ interface RawSearchDoc {
   image?: { url?: string };
 }
 
+/** Editions compared by pickEdition (most popular first). */
+const EDITION_CANDIDATES = 10;
+const LANGUAGE_ENGLISH = 1;
+
 const SUMMARY_FIELDS = `
   id title subtitle release_year rating users_count
   image { url }
@@ -123,8 +133,8 @@ const SUMMARY_FIELDS = `
   audiobook: editions(
     where: { reading_format_id: { _eq: ${READING_FORMAT_AUDIOBOOK} } }
     order_by: { users_count: desc }
-    limit: 1
-  ) { id image { url } }
+    limit: ${EDITION_CANDIDATES}
+  ) { id asin language_id image { url width height } }
 `;
 
 const DETAIL_FIELDS = `
@@ -136,10 +146,10 @@ const DETAIL_FIELDS = `
   audiobook: editions(
     where: { reading_format_id: { _eq: ${READING_FORMAT_AUDIOBOOK} } }
     order_by: { users_count: desc }
-    limit: 1
+    limit: ${EDITION_CANDIDATES}
   ) {
-    id asin audio_seconds release_date
-    image { url }
+    id asin audio_seconds release_date language_id
+    image { url width height }
     publisher { name }
     contributions { author { name } contribution }
   }
@@ -157,8 +167,46 @@ const narratorsOf = (contributions?: RawContribution[]): string[] =>
     .map((c) => c.author?.name)
     .filter((n): n is string => !!n);
 
+const isGoodCover = (image?: RawImage | null): boolean => {
+  if (!image?.url) return false;
+  const { width, height } = image;
+  if (!width || !height) return true; // unknown size: give it a chance
+  const ratio = width / height;
+  return Math.min(width, height) >= 300 && ratio > 0.8 && ratio < 1.25;
+};
+
+/**
+ * Pick the audiobook edition to show: English (or unknown language) first,
+ * then a real square cover (Hardcover often has 98px thumbnails), then an
+ * Audible ASIN, then popularity (input order).
+ */
+export const pickEdition = <E extends RawEdition>(
+  editions?: E[]
+): E | undefined => {
+  const score = (e: E) =>
+    (e.language_id == null || e.language_id === LANGUAGE_ENGLISH ? 100 : 0) +
+    (isGoodCover(e.image) ? 50 : 0) +
+    (e.asin ? 10 : 0);
+  return (editions ?? [])
+    .map((e, i) => ({ e, s: score(e) - i * 0.01 }))
+    .sort((a, b) => b.s - a.s)[0]?.e;
+};
+
+/** Square audiobook cover when one exists, else the book cover. */
+const coverOf = (b: RawBook, edition?: RawEdition): string | undefined => {
+  if (isGoodCover(edition?.image)) return edition!.image!.url;
+  const english = (b.audiobook ?? []).find(
+    (e) =>
+      (e.language_id == null || e.language_id === LANGUAGE_ENGLISH) &&
+      isGoodCover(e.image)
+  );
+  return (
+    english?.image?.url ?? edition?.image?.url ?? b.image?.url ?? undefined
+  );
+};
+
 const summaryFromBook = (b: RawBook): HardcoverBookSummary => {
-  const edition = b.audiobook?.[0];
+  const edition = pickEdition(b.audiobook);
   return {
     id: b.id,
     title: b.title,
@@ -166,7 +214,7 @@ const summaryFromBook = (b: RawBook): HardcoverBookSummary => {
     authors: authorsOf(b.contributions),
     releaseYear: b.release_year ?? undefined,
     rating: b.rating ?? undefined,
-    coverUrl: edition?.image?.url ?? b.image?.url ?? undefined,
+    coverUrl: coverOf(b, edition),
     hasAudiobook: !!edition,
     usersCount: b.users_count ?? 0,
     seriesNames: (b.book_series ?? [])
@@ -200,9 +248,29 @@ const detailFromBook = (b: RawBook): HardcoverBookDetail => ({
       name: s.series!.name,
       position: s.position ?? undefined,
     })),
-  audiobook: b.audiobook?.[0]
-    ? audiobookFromEdition(b.audiobook[0])
-    : undefined,
+  audiobook: (() => {
+    const edition = pickEdition(b.audiobook);
+    if (!edition) return undefined;
+    // Fill gaps (runtime, narrators, ASIN) from other English editions.
+    const english = (b.audiobook ?? []).filter(
+      (e) => e.language_id == null || e.language_id === LANGUAGE_ENGLISH
+    );
+    const main = audiobookFromEdition(edition);
+    return {
+      ...main,
+      durationSeconds:
+        main.durationSeconds ??
+        english.find((e) => e.audio_seconds)?.audio_seconds ??
+        undefined,
+      narrators: main.narrators.length
+        ? main.narrators
+        : (english
+            .map((e) => narratorsOf(e.contributions))
+            .find((n) => n.length) ?? []),
+      asin: main.asin ?? english.find((e) => e.asin)?.asin ?? undefined,
+      coverUrl: coverOf(b, edition),
+    };
+  })(),
 });
 
 const summaryFromSearch = (d: RawSearchDoc): HardcoverBookSummary => ({
@@ -259,14 +327,26 @@ export class HardcoverClient {
       TTL.search
     );
     const found = data.search.results.found ?? 0;
+    // Index and edition data can briefly disagree; never show a non-audiobook.
+    const hits = data.search.results.hits
+      .map((h) => summaryFromSearch(h.document))
+      .filter((b) => b.hasAudiobook);
+
+    // The index only has the print cover; swap in the audiobook edition's
+    // (square, English) cover with one batch call. Best effort.
+    const covers = await this.getAudiobooks(hits.map((b) => b.id)).catch(
+      () => [] as HardcoverBookSummary[]
+    );
+    const coverById = new Map(covers.map((b) => [b.id, b.coverUrl]));
+
     return {
       page,
       totalResults: found,
       totalPages: Math.ceil(found / perPage),
-      // Index and edition data can briefly disagree; never show a non-audiobook.
-      results: data.search.results.hits
-        .map((h) => summaryFromSearch(h.document))
-        .filter((b) => b.hasAudiobook),
+      results: hits.map((b) => ({
+        ...b,
+        coverUrl: coverById.get(b.id) ?? b.coverUrl,
+      })),
     };
   }
 

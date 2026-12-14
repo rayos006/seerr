@@ -85,7 +85,7 @@ const AudiobookDetails = ({ audiobook }: { audiobook?: AudiobookDetail }) => {
         </div>
         <div className="media-title">
           <div className="media-status">
-            <span className="mr-2 inline-flex rounded-full border border-amber-500 bg-amber-600/80 px-2 text-xs font-medium uppercase leading-5 tracking-wider text-white">
+            <span className="mr-2 inline-flex rounded-full border border-orange-500 bg-orange-600 px-2 text-xs font-medium uppercase leading-5 tracking-wider text-white">
               Audiobook
             </span>
             {status && status !== MediaStatus.UNKNOWN && (
