@@ -28,6 +28,24 @@ describe('HardcoverCache', () => {
     return { loader, calls: () => calls };
   };
 
+  it('reports stats and flushes entries but keeps the daily count', async () => {
+    const cache = new HardcoverCache({ dir, now });
+    const { loader, calls } = counter();
+    await cache.fetch('a', 60, loader);
+    await cache.fetch('a', 60, loader);
+    await cache.fetch('b', 60, loader);
+    assert.deepEqual(
+      { ...cache.stats(), vsize: undefined },
+      { hits: 1, misses: 2, keys: 2, ksize: 128, vsize: undefined }
+    );
+
+    await cache.flush();
+    assert.equal(cache.stats().keys, 0);
+    assert.equal((await cache.usage()).count, 2);
+    await cache.fetch('a', 60, loader);
+    assert.equal(calls(), 3);
+  });
+
   it('serves a fresh entry without calling the API again', async () => {
     const cache = new HardcoverCache({ dir, now });
     const { loader, calls } = counter();

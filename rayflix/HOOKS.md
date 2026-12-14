@@ -51,6 +51,7 @@ needed) and Chaptarr's server id, book id and slug in `serviceId`,
 | recently-added | `RecentlyAddedSlider` | audiobook media render `AudiobookMediaCard` |
 | settings-services | `Settings/SettingsServices.tsx` | Chaptarr section |
 | sidebar-link, mobile-link, menu-message | `Layout/Sidebar`, `Layout/MobileMenu` | "Audiobooks" nav entry (`/discover/audiobooks`) |
+| hardcover-cache | `lib/cache.ts` | "Hardcover API" in Settings -> Jobs & Cache (stats + flush; entries stay on disk, the daily count survives a flush) |
 | tailwind-content | `tailwind.config.js` | scan `src/extensions` for classes |
 | tmdb-type | ListView, PlexWatchlistSlider, RequestBlock, RequestCard, RequestItem, UserProfile | `tmdbType()` narrows props that only ever get movies/series |
 
