@@ -21,3 +21,24 @@ describe('mainSeries', () => {
     assert.deepEqual(mainSeries([]), undefined);
   });
 });
+
+describe('usableCover', () => {
+  it('upsizes Goodreads thumbnails and drops placeholders', async () => {
+    const { usableCover } =
+      await import('@server/extensions/audiobooks/lib/metadata');
+    assert.equal(
+      usableCover(
+        'https://i.gr-assets.com/books/1463776859l/30242131._SX50_.jpg'
+      ),
+      'https://i.gr-assets.com/books/1463776859l/30242131.jpg'
+    );
+    assert.equal(
+      usableCover('https://s.gr-assets.com/assets/nophoto/book/50x75-1b9.png'),
+      null
+    );
+    const amazon =
+      'https://m.media-amazon.com/images/I/51EE5+l2z0L._SL500_.jpg';
+    assert.equal(usableCover(amazon), amazon);
+    assert.equal(usableCover(undefined), null);
+  });
+});

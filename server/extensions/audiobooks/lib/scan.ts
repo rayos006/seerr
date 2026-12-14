@@ -6,6 +6,8 @@ import {
   hasFiles,
 } from '@server/extensions/audiobooks/chaptarr/client';
 import type { ChaptarrSettings } from '@server/extensions/audiobooks/chaptarr/types';
+import AudiobookMetadata from '@server/extensions/audiobooks/entity/AudiobookMetadata';
+import { getHardcoverClient } from '@server/extensions/audiobooks/hardcover/client';
 import {
   snapshotFromChaptarr,
   upsertMetadata,
@@ -15,6 +17,7 @@ import {
   getChaptarrServers,
 } from '@server/extensions/audiobooks/lib/settings';
 import logger from '@server/logger';
+import { And, IsNull, Like, Not } from 'typeorm';
 
 export interface ScanResult {
   owned: number;
@@ -139,7 +142,51 @@ class ChaptarrScanner {
         await upsertMetadata(media, snap, { onlyFillGaps: true });
       }
     }
+    await this.fillMissingCovers();
     return result;
+  }
+
+  /**
+   * Books without an Audible (Amazon) or Hardcover cover, such as Goodreads
+   * scans of cassette boxes, get Hardcover's audiobook cover so library cards
+   * match search: one batched call per 50 books, cached for a week.
+   */
+  private async fillMissingCovers(): Promise<void> {
+    const repo = getRepository(AudiobookMetadata);
+    const missing = await repo.find({
+      where: [
+        { coverUrl: IsNull() },
+        {
+          coverUrl: And(
+            Not(Like('%media-amazon.com%')),
+            Not(Like('%assets.hardcover.app%'))
+          ),
+        },
+      ],
+    });
+    if (missing.length === 0) return;
+    try {
+      const hardcover = getHardcoverClient();
+      for (let i = 0; i < missing.length; i += 50) {
+        const chunk = missing.slice(i, i + 50);
+        const books = await hardcover.getAudiobooks(
+          chunk.map((m) => m.hardcoverId)
+        );
+        const cover = new Map(books.map((b) => [b.id, b.coverUrl]));
+        for (const meta of chunk) {
+          const url = cover.get(meta.hardcoverId);
+          if (url && url !== meta.coverUrl) {
+            meta.coverUrl = url;
+            await repo.save(meta);
+          }
+        }
+      }
+    } catch (e) {
+      logger.debug('Could not fill audiobook covers from Hardcover', {
+        label: 'Audiobooks',
+        errorMessage: (e as Error).message,
+      });
+    }
   }
 }
 
