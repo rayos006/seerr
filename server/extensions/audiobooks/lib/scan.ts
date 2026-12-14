@@ -123,9 +123,11 @@ class ChaptarrScanner {
           media.status = MediaStatus.AVAILABLE;
           result.madeAvailable++;
         }
-        // "Added" is when Chaptarr imported the file, like Plex's addedAt.
-        media.mediaAddedAt =
-          (book.id && fileDates.get(book.id)) || media.mediaAddedAt;
+        // "Added" is when the download was imported, like Plex's addedAt.
+        // Books that were already on disk have no meaningful date, so they
+        // stay out of Recently Added (null; the column defaults to now).
+        media.mediaAddedAt = ((book.id && fileDates.get(book.id)) ||
+          null) as Date;
         media.serviceId = server.id;
         media.externalServiceId = book.id ?? null;
         media.externalServiceSlug = book.titleSlug ?? null;

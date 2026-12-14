@@ -90,21 +90,28 @@ class ChaptarrAPI extends ExternalAPI {
   }
 
   /**
-   * When each book's file landed, by Chaptarr book id (earliest file wins).
+   * When each book's file was downloaded, by Chaptarr book id (earliest file
+   * wins). Only files Chaptarr imported from a download count: books it
+   * found already on disk (the existing library) carry the date of that bulk
+   * scan, which says nothing about when they were added.
    * Pass an author for all their books in one call, or a single book.
    */
   public async getFileDates(
     params: { authorId: number } | { bookId: number }
   ): Promise<Map<number, Date>> {
     const files = (
-      await this.axios.get<{ bookId?: number; dateAdded?: string }[]>(
-        '/bookfile',
-        { params }
-      )
+      await this.axios.get<
+        {
+          bookId?: number;
+          dateAdded?: string;
+          matchProvenance?: { importDownloadId?: string } | null;
+        }[]
+      >('/bookfile', { params })
     ).data;
     const dates = new Map<number, Date>();
     for (const f of files) {
       if (!f.bookId || !f.dateAdded) continue;
+      if (!f.matchProvenance?.importDownloadId) continue;
       const d = new Date(f.dateAdded);
       const prev = dates.get(f.bookId);
       if (!isNaN(d.getTime()) && (!prev || d < prev)) dates.set(f.bookId, d);
