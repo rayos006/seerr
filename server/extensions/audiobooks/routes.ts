@@ -54,7 +54,7 @@ const fail = (next: NextFunction, e: unknown, what: string) => {
 };
 
 /** Attach local status (requested / available) to each result. */
-const withMediaInfo = async (
+export const withMediaInfo = async (
   user: User | undefined,
   page: HardcoverPage<HardcoverBookSummary>
 ) => {

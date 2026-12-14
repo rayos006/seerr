@@ -4,8 +4,9 @@ import { XCircleIcon } from '@heroicons/react/24/outline';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/solid';
 import { useIntl } from 'react-intl';
 
+// rayflix-hook: search-placeholder ('Search for Media')
 const messages = defineMessages('components.Layout.SearchInput', {
-  searchPlaceholder: 'Search Movies & Series',
+  searchPlaceholder: 'Search for Media',
 });
 
 const SearchInput = () => {

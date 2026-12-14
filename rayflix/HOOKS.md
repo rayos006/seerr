@@ -44,7 +44,8 @@ needed) and Chaptarr's server id, book id and slug in `serviceId`,
 
 | Hook | Where | What |
 |---|---|---|
-| search-row | `Search/index.tsx` | "Audiobooks" row above search results |
+| search-merge | `server/routes/search.ts` | Hardcover matches mixed into `/api/v1/search` results (one per two TMDB results; skipped for `tmdb:`-style id searches) |
+| audiobook-card | `Common/ListView` | audiobook items in a results grid render `AudiobookResultCard` |
 | discover-types, discover-defaults | `server/constants/discover.ts` | built-in slider types `AUDIOBOOK_TRENDING`/`AUDIOBOOK_NEW` (values 1000+, so upstream additions never collide), created at the bottom (order 1000+) |
 | discover-sliders | `Discover/index.tsx` | renders those slider types |
 | discover-edit-titles | `Discover/DiscoverSliderEdit` | their names in the Discover editor |
@@ -58,6 +59,7 @@ needed) and Chaptarr's server id, book id and slug in `serviceId`,
 | tmdb-type | ListView, PlexWatchlistSlider, RequestBlock, RequestCard, RequestItem, UserProfile | `tmdbType()` narrows props that only ever get movies/series |
 
 `src/i18n/locale/en.json` gains one generated key
-(`components.Layout.Sidebar.browseaudiobooks`); re-run `pnpm i18n:extract`
+(`components.Layout.Sidebar.browseaudiobooks`) and one changed default
+(`components.Layout.SearchInput.searchPlaceholder`: "Search for Media"); re-run `pnpm i18n:extract`
 after a rebase instead of resolving conflicts in it by hand. Extension UI
 text is plain English so it never touches the translation files.
