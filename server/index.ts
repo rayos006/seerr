@@ -4,6 +4,10 @@ import dataSource, { getRepository } from '@server/datasource';
 import DiscoverSlider from '@server/entity/DiscoverSlider';
 import { Session } from '@server/entity/Session';
 import { User } from '@server/entity/User';
+import {
+  audiobookRoutes,
+  startAudiobookJobs,
+} from '@server/extensions/audiobooks'; // rayflix-hook: import
 import { initI18n } from '@server/i18n';
 import { startJobs } from '@server/job/schedule';
 import notificationManager from '@server/lib/notifications';
@@ -20,6 +24,7 @@ import WebPushAgent from '@server/lib/notifications/agents/webpush';
 import checkOverseerrMerge from '@server/lib/overseerrMerge';
 import { getSettings } from '@server/lib/settings';
 import logger from '@server/logger';
+import { checkUser } from '@server/middleware/auth'; // rayflix-hook: import
 import clearCookies from '@server/middleware/clearcookies';
 import routes from '@server/routes';
 import avatarproxy from '@server/routes/avatarproxy';
@@ -155,6 +160,7 @@ app
     const totalUsers = await userRepository.count();
     if (totalUsers > 0) {
       startJobs();
+      startAudiobookJobs(); // rayflix-hook: jobs
     } else {
       logger.info(
         `Skipping starting the scheduled jobs as we have no Plex/Jellyfin/Emby servers setup yet`,
@@ -233,6 +239,7 @@ app
         }).connect(sessionRespository) as Store,
       })
     );
+    server.use('/api/v1/audiobook', checkUser, audiobookRoutes); // rayflix-hook: routes (before the OpenAPI validator)
     const apiSpecContent = await fs.readFile(API_SPEC_PATH, 'utf-8');
     const apiDocs = yaml.load(apiSpecContent) as Record<string, unknown>;
     server.use('/api-docs', swaggerUi.serve, swaggerUi.setup(apiDocs));

@@ -1,4 +1,5 @@
 import { MediaServerType } from '@server/constants/server';
+import type { ChaptarrSettings } from '@server/extensions/audiobooks/chaptarr/types'; // rayflix-hook: settings-import
 import { Permission } from '@server/lib/permissions';
 import { runMigrations } from '@server/lib/settings/migrator';
 import type { AvailableLocale } from '@server/types/languages';
@@ -372,7 +373,8 @@ export type JobId =
   | 'jellyfin-full-scan'
   | 'image-cache-cleanup'
   | 'availability-sync'
-  | 'process-blocklisted-tags';
+  | 'process-blocklisted-tags'
+  | 'chaptarr-scan'; // rayflix-hook: job-id
 
 export interface AllSettings {
   clientId: string;
@@ -385,6 +387,7 @@ export interface AllSettings {
   tautulli: TautulliSettings;
   radarr: RadarrSettings[];
   sonarr: SonarrSettings[];
+  chaptarr: ChaptarrSettings[]; // rayflix-hook: settings-type
   public: PublicSettings;
   notifications: NotificationSettings;
   jobs: Record<JobId, JobSettings>;
@@ -462,6 +465,7 @@ class Settings {
         anime: MetadataProviderType.TMDB,
       },
       radarr: [],
+      chaptarr: [], // rayflix-hook: settings-default
       sonarr: [],
       public: {
         initialized: false,
@@ -614,6 +618,7 @@ class Settings {
         'process-blocklisted-tags': {
           schedule: '0 30 1 */7 * *',
         },
+        'chaptarr-scan': { schedule: '0 */15 * * * *' }, // rayflix-hook: job-default
       },
       network: {
         csrfProtection: false,
@@ -684,6 +689,15 @@ class Settings {
       this.data.metadataSettings,
       data
     );
+  }
+
+  // rayflix-hook: settings-accessor
+  get chaptarr(): ChaptarrSettings[] {
+    return this.data.chaptarr ?? [];
+  }
+
+  set chaptarr(data: ChaptarrSettings[]) {
+    this.data.chaptarr = data;
   }
 
   get radarr(): RadarrSettings[] {

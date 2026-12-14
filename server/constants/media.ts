@@ -9,6 +9,7 @@ export enum MediaRequestStatus {
 export enum MediaType {
   MOVIE = 'movie',
   TV = 'tv',
+  AUDIOBOOK = 'audiobook', // rayflix-hook: media-type
 }
 
 export enum MediaStatus {

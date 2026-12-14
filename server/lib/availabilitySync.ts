@@ -10,7 +10,11 @@ import type {
   TmdbTvDetails,
   TmdbTvScanDetails,
 } from '@server/api/themoviedb/interfaces';
-import { MediaRequestStatus, MediaStatus } from '@server/constants/media';
+import {
+  MediaRequestStatus,
+  MediaStatus,
+  MediaType, // rayflix-hook: import
+} from '@server/constants/media';
 import { MediaServerType } from '@server/constants/server';
 import { getRepository } from '@server/datasource';
 import Media from '@server/entity/Media';
@@ -142,6 +146,7 @@ class AvailabilitySync {
         if (!this.running) {
           throw new Error('Job aborted');
         }
+        if (media.mediaType === MediaType.AUDIOBOOK) continue; // rayflix-hook: availability-skip (Chaptarr Scan owns audiobooks)
 
         // Check plex, radarr, and sonarr for that specific media and
         // if unavailable, then we change the status accordingly.

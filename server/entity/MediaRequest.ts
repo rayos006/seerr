@@ -5,6 +5,7 @@ import {
   MediaType,
 } from '@server/constants/media';
 import { getRepository } from '@server/datasource';
+import * as audiobookHooks from '@server/extensions/audiobooks/hooks'; // rayflix-hook: import
 import type { MediaRequestBody } from '@server/interfaces/api/requestInterfaces';
 import notificationManager, { Notification } from '@server/lib/notifications';
 import overrideRules from '@server/lib/overrideRules';
@@ -76,6 +77,8 @@ export class MediaRequest {
     user: User,
     options: MediaRequestOptions
   ): Promise<MediaRequest> {
+    if (audiobookHooks.isAudiobook(requestBody.mediaType))
+      return audiobookHooks.createAudiobookRequest(requestBody, user, options); // rayflix-hook: create-request
     const tmdb = new TheMovieDb();
     const mediaRepository = getRepository(Media);
     const requestRepository = getRepository(MediaRequest);
@@ -733,6 +736,8 @@ export class MediaRequest {
     media: Media,
     type: Notification
   ) {
+    if (audiobookHooks.isAudiobook(entity.type))
+      return audiobookHooks.sendAudiobookNotification(entity, media, type); // rayflix-hook: request-notification
     const tmdb = new TheMovieDb();
 
     try {
