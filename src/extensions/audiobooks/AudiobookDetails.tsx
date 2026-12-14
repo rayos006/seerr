@@ -6,6 +6,7 @@ import AudiobookCover from '@app/extensions/audiobooks/AudiobookCover';
 import type { AudiobookDetail } from '@app/extensions/audiobooks/types';
 import { formatDuration } from '@app/extensions/audiobooks/types';
 import useAudiobookRequest from '@app/extensions/audiobooks/useAudiobookRequest';
+import useCoverSrc from '@app/extensions/audiobooks/useCoverSrc';
 import { Permission, useUser } from '@app/hooks/useUser';
 import ErrorPage from '@app/pages/_error';
 import {
@@ -32,6 +33,7 @@ const AudiobookDetails = ({ audiobook }: { audiobook?: AudiobookDetail }) => {
     { fallbackData: audiobook, revalidateOnFocus: false }
   );
   const { request, isRequesting } = useAudiobookRequest(() => mutate());
+  const cover = useCoverSrc(data?.audiobook?.coverUrl ?? data?.coverUrl);
 
   if (!data && !error) return <LoadingSpinner />;
   if (!data) return <ErrorPage statusCode={404} />;
@@ -55,11 +57,11 @@ const AudiobookDetails = ({ audiobook }: { audiobook?: AudiobookDetail }) => {
   return (
     <div className="media-page" style={{ height: 493 }}>
       <PageTitle title={data.title} />
-      {data.coverUrl && (
+      {cover && (
         <div className="media-page-bg-image">
           <Image
             unoptimized
-            src={edition?.coverUrl ?? data.coverUrl}
+            src={cover}
             alt=""
             fill
             className="scale-110 object-cover opacity-40 blur-2xl"
@@ -77,10 +79,7 @@ const AudiobookDetails = ({ audiobook }: { audiobook?: AudiobookDetail }) => {
       <div className="media-header">
         <div className="media-poster">
           <div className="relative" style={{ paddingBottom: '150%' }}>
-            <AudiobookCover
-              src={edition?.coverUrl ?? data.coverUrl}
-              alt={data.title}
-            />
+            <AudiobookCover src={cover} alt={data.title} />
           </div>
         </div>
         <div className="media-title">

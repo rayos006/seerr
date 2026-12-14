@@ -13,6 +13,10 @@ import type {
   HardcoverBookSummary,
   HardcoverPage,
 } from '@server/extensions/audiobooks/hardcover/types';
+import {
+  coverProxy,
+  isSafeCoverPath,
+} from '@server/extensions/audiobooks/lib/images';
 import { getMetadata } from '@server/extensions/audiobooks/lib/metadata';
 import { chaptarrScanner } from '@server/extensions/audiobooks/lib/scan';
 import {
@@ -71,6 +75,37 @@ const withMediaInfo = async (
 };
 
 router.use(isAuthenticated());
+
+/** Cached cover image: /api/v1/audiobook/image/<host>/<path>. */
+router.get<{ host: string; path: string[] }>(
+  '/image/:host/*path',
+  async (req, res, next) => {
+    if (!getSettings().main.cacheImages) {
+      return next({ status: 404, message: 'Image caching is disabled.' });
+    }
+    const proxy = coverProxy(req.params.host);
+    const segments = req.params.path.filter((p) => p !== '');
+    if (!proxy || !isSafeCoverPath(segments)) {
+      return next({ status: 400, message: 'Invalid image path.' });
+    }
+    try {
+      const image = await proxy.getImage('/' + segments.join('/'));
+      res.writeHead(200, {
+        'Content-Type': `image/${image.meta.extension}`,
+        'Content-Length': image.imageBuffer.length,
+        'Cache-Control': `public, max-age=${image.meta.curRevalidate}`,
+        'OS-Cache-Status': image.meta.cacheMiss ? 'MISS' : 'HIT',
+      });
+      res.end(image.imageBuffer);
+    } catch (e) {
+      logger.debug('Failed to proxy audiobook cover', {
+        label: 'Audiobooks',
+        errorMessage: (e as Error).message,
+      });
+      next({ status: 502, message: 'Failed to load cover.' });
+    }
+  }
+);
 
 router.get('/search', async (req, res, next) => {
   const query = String(req.query.query ?? '').trim();
