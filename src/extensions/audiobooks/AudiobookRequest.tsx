@@ -5,6 +5,7 @@ import StatusBadge from '@app/components/StatusBadge';
 import AudiobookCover from '@app/extensions/audiobooks/AudiobookCover';
 import type { AudiobookSummary } from '@app/extensions/audiobooks/types';
 import { audiobookUrl } from '@app/extensions/audiobooks/types';
+import useCoverSrc from '@app/extensions/audiobooks/useCoverSrc';
 import useToasts from '@app/hooks/useToasts';
 import { Permission, useUser } from '@app/hooks/useUser';
 import {
@@ -17,6 +18,7 @@ import { MediaRequestStatus } from '@server/constants/media';
 import type { MediaRequest } from '@server/entity/MediaRequest';
 import type { NonFunctionProperties } from '@server/interfaces/api/common';
 import axios from 'axios';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 import useSWR, { mutate } from 'swr';
@@ -79,6 +81,8 @@ const AudiobookRequest = ({
   ]
     .filter(Boolean)
     .join(' · ');
+
+  const backdrop = useCoverSrc(book?.coverUrl);
 
   const status =
     r.status === MediaRequestStatus.DECLINED ? (
@@ -212,10 +216,38 @@ const AudiobookRequest = ({
   );
 
   if (variant === 'card') {
+    // Same layout as core RequestCard: artwork backdrop fading to dark,
+    // year + title, requester, status, poster on the right.
     return (
-      <div className="relative flex w-72 overflow-hidden rounded-xl bg-gray-800 p-4 text-gray-400 shadow ring-1 ring-gray-700 sm:w-96">
+      <div className="relative flex w-72 overflow-hidden rounded-xl bg-gray-800 bg-cover bg-center p-4 text-gray-400 shadow ring-1 ring-gray-700 sm:w-96">
+        {backdrop && (
+          <div className="absolute inset-0 z-0 overflow-hidden">
+            <Image
+              unoptimized
+              src={backdrop}
+              alt=""
+              fill
+              className="scale-110 object-cover blur-sm"
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                backgroundImage:
+                  'linear-gradient(135deg, rgba(17, 24, 39, 0.47) 0%, rgba(17, 24, 39, 1) 75%)',
+              }}
+            />
+          </div>
+        )}
         <div className="relative z-10 flex min-w-0 flex-1 flex-col pr-4">
-          {heading}
+          <div className="hidden text-xs font-medium text-white sm:flex">
+            {book?.releaseYear}
+          </div>
+          <Link
+            href={audiobookUrl(hardcoverId)}
+            className="overflow-hidden overflow-ellipsis whitespace-nowrap text-base font-bold text-white hover:underline sm:text-lg"
+          >
+            {title}
+          </Link>
           {(isAdmin || hasPermission(Permission.REQUEST_VIEW)) && (
             <div className="card-field">{requester}</div>
           )}
@@ -225,7 +257,13 @@ const AudiobookRequest = ({
           </div>
           <div className="mt-2 flex flex-1 items-end">{actions}</div>
         </div>
-        {cover}
+        <Link
+          href={audiobookUrl(hardcoverId)}
+          className="relative z-10 w-20 flex-shrink-0 scale-100 transform-gpu cursor-pointer overflow-hidden rounded-md shadow-sm transition duration-300 hover:scale-105 hover:shadow-md sm:w-28"
+          style={{ aspectRatio: '2 / 3' }}
+        >
+          <AudiobookCover src={book?.coverUrl} alt={title} />
+        </Link>
       </div>
     );
   }
