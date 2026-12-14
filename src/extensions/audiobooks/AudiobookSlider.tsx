@@ -62,6 +62,7 @@ const AudiobookSlider = ({
             coverUrl={book.coverUrl}
             year={book.releaseYear}
             status={book.mediaInfo?.status}
+            inProgress={(book.mediaInfo?.downloadStatus ?? []).length > 0}
           />
         ))}
       />

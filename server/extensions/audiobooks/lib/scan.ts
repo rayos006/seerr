@@ -8,6 +8,7 @@ import {
 import type { ChaptarrSettings } from '@server/extensions/audiobooks/chaptarr/types';
 import AudiobookMetadata from '@server/extensions/audiobooks/entity/AudiobookMetadata';
 import { getHardcoverClient } from '@server/extensions/audiobooks/hardcover/client';
+import { setAudiobookDownloads } from '@server/extensions/audiobooks/lib/downloads';
 import {
   snapshotFromChaptarr,
   upsertMetadata,
@@ -163,6 +164,23 @@ class ChaptarrScanner {
         externalServiceId: Not(IsNull()),
       },
     });
+    // Queue progress for the status badges (one call per server).
+    const serverIds = new Set(processing.map((m) => m.serviceId));
+    for (const server of getChaptarrServers()) {
+      if (!serverIds.has(server.id)) {
+        setAudiobookDownloads(server.id, []);
+        continue;
+      }
+      try {
+        setAudiobookDownloads(server.id, await chaptarrFor(server).getQueue());
+      } catch (e) {
+        logger.debug('Could not read the Chaptarr queue', {
+          label: 'Audiobooks',
+          errorMessage: (e as Error).message,
+        });
+      }
+    }
+
     let done = 0;
     for (const media of processing) {
       const server = getChaptarrServers().find((s) => s.id === media.serviceId);

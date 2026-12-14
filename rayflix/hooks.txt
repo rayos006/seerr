@@ -3,6 +3,8 @@ server/constants/discover.ts discover-types
 server/constants/media.ts media-type
 server/datasource.ts entities
 server/datasource.ts import
+server/entity/Media.ts download-status
+server/entity/Media.ts import
 server/entity/MediaRequest.ts create-request
 server/entity/MediaRequest.ts import
 server/entity/MediaRequest.ts request-notification

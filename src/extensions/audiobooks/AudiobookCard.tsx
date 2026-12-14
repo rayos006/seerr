@@ -17,6 +17,7 @@ interface AudiobookCardProps {
   coverUrl?: string | null;
   year?: number | null;
   status?: MediaStatus;
+  inProgress?: boolean;
   canExpand?: boolean;
 }
 
@@ -28,6 +29,7 @@ const AudiobookCard = ({
   coverUrl,
   year,
   status,
+  inProgress = false,
   canExpand = false,
 }: AudiobookCardProps) => {
   const isTouch = useIsTouch();
@@ -79,7 +81,11 @@ const AudiobookCard = ({
           </div>
           {currentStatus && currentStatus !== MediaStatus.UNKNOWN && (
             <div className="pointer-events-none z-40 flex items-center">
-              <StatusBadgeMini status={currentStatus} shrink />
+              <StatusBadgeMini
+                status={currentStatus}
+                inProgress={inProgress}
+                shrink
+              />
             </div>
           )}
         </div>
