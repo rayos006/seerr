@@ -37,7 +37,7 @@ const AudiobookCover = ({
         alt=""
         fill
         aria-hidden
-        className="scale-150 object-cover opacity-70 blur-3xl brightness-75"
+        className="scale-150 object-cover opacity-70 blur-2xl brightness-75"
       />
       <div className="absolute inset-x-0 top-1/2 aspect-square -translate-y-1/2">
         <Image

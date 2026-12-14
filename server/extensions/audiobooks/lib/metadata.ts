@@ -43,6 +43,15 @@ export const mainSeries = (
 const str = (v: unknown): string | undefined =>
   typeof v === 'string' && v.trim() ? v.trim() : undefined;
 
+/**
+ * Cover URL worth showing: Goodreads thumbnails (`._SX50_`) are asked for
+ * at full size, "no photo" placeholders are dropped.
+ */
+export const usableCover = (url?: string | null): string | null => {
+  if (!url || /\/nophoto\//.test(url)) return null;
+  return url.replace(/\._S[XY]\d+_(?=\.\w+$)/, '');
+};
+
 /** Snapshot built only from Chaptarr's own data (no Hardcover calls). */
 export const snapshotFromChaptarr = (
   hardcoverId: number,
@@ -64,10 +73,10 @@ export const snapshotFromChaptarr = (
     subtitle: null,
     authors: authorName ? [authorName] : [],
     narrators: narrators.filter(Boolean),
-    coverUrl:
+    coverUrl: usableCover(
       images.find((i) => i.coverType === 'cover')?.remoteUrl ??
-      images[0]?.remoteUrl ??
-      null,
+        images[0]?.remoteUrl
+    ),
     asin: str(book.audibleASIN) ?? str(book.asin) ?? null,
     durationSeconds: minutes ? Math.round(minutes * 60) : null,
     seriesName: series?.name ?? null,
@@ -109,7 +118,10 @@ export const upsertMetadata = async (
           !existing ||
           k === 'chaptarrBookId' ||
           k === 'chaptarrAuthorId' ||
-          isEmpty(existing[k as keyof AudiobookMetadata]))
+          isEmpty(existing[k as keyof AudiobookMetadata]) ||
+          // a thumbnail or placeholder counts as a gap
+          (k === 'coverUrl' &&
+            usableCover(existing.coverUrl) !== existing.coverUrl))
     )
   ) as Partial<MetadataSnapshot>;
 
