@@ -33,4 +33,8 @@ export const startAudiobookJobs = (): void => {
     running: () => chaptarrScanner.status().running,
     cancelFn: () => chaptarrScanner.cancel(),
   });
+  // Finished downloads: one small Chaptarr call per downloading book.
+  schedule.scheduleJob('30 * * * * *', () => {
+    chaptarrScanner.checkProcessing();
+  });
 };

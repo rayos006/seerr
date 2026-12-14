@@ -87,24 +87,16 @@ class ChaptarrScanner {
       skippedNoHardcoverId: 0,
     };
 
-    // The first scan imports the existing library: those books are not
-    // "recently added". After that, new books get mediaAddedAt so they show
-    // in the Recently Added slider.
-    const initialImport =
-      (await mediaRepository.count({
-        where: {
-          mediaType: MediaType.AUDIOBOOK,
-          status: MediaStatus.AVAILABLE,
-        },
-      })) === 0;
-
     const authors = (await api.getAuthors()).filter(
       (a) => a.id && (a.statistics?.bookFileCount ?? 0) > 0
     );
 
     for (const author of authors) {
       if (this.cancelled) throw new Error('Job aborted');
-      const books = (await api.getBooksByAuthor(author.id!)).filter(hasFiles);
+      const [books, fileDates] = await Promise.all([
+        api.getBooksByAuthor(author.id!).then((b) => b.filter(hasFiles)),
+        api.getFileDates({ authorId: author.id! }),
+      ]);
 
       for (const book of books) {
         result.owned++;
@@ -123,15 +115,16 @@ class ChaptarrScanner {
             mediaType: MediaType.AUDIOBOOK,
             status: MediaStatus.AVAILABLE,
             status4k: MediaStatus.UNKNOWN,
-            mediaAddedAt: initialImport ? undefined : new Date(),
           });
           result.created++;
         } else if (media.status !== MediaStatus.AVAILABLE) {
           if (media.status === MediaStatus.BLOCKLISTED) continue;
           media.status = MediaStatus.AVAILABLE;
-          media.mediaAddedAt = new Date();
           result.madeAvailable++;
         }
+        // "Added" is when Chaptarr imported the file, like Plex's addedAt.
+        media.mediaAddedAt =
+          (book.id && fileDates.get(book.id)) || media.mediaAddedAt;
         media.serviceId = server.id;
         media.externalServiceId = book.id ?? null;
         media.externalServiceSlug = book.titleSlug ?? null;
@@ -144,6 +137,52 @@ class ChaptarrScanner {
     }
     await this.fillMissingCovers();
     return result;
+  }
+
+  /**
+   * Cheap check, run every minute: requested books still downloading are
+   * looked up one by one (no full scan), so a finished download shows as
+   * available within a minute.
+   */
+  public async checkProcessing(): Promise<number> {
+    if (this.running) return 0;
+    const repo = getRepository(Media);
+    const processing = await repo.find({
+      where: {
+        mediaType: MediaType.AUDIOBOOK,
+        status: MediaStatus.PROCESSING,
+        externalServiceId: Not(IsNull()),
+      },
+    });
+    let done = 0;
+    for (const media of processing) {
+      const server = getChaptarrServers().find((s) => s.id === media.serviceId);
+      if (!server || !media.externalServiceId) continue;
+      try {
+        const api = chaptarrFor(server);
+        const book = await api.getBook(media.externalServiceId);
+        if (!hasFiles(book)) continue;
+        const dates = await api.getFileDates({
+          bookId: media.externalServiceId,
+        });
+        media.status = MediaStatus.AVAILABLE;
+        media.mediaAddedAt = dates.get(media.externalServiceId) ?? new Date();
+        await repo.save(media);
+        done++;
+        logger.info('Audiobook download finished', {
+          label: 'Audiobooks',
+          hardcoverId: media.tmdbId,
+          chaptarrBookId: media.externalServiceId,
+        });
+      } catch (e) {
+        logger.debug('Chaptarr processing check failed', {
+          label: 'Audiobooks',
+          mediaId: media.id,
+          errorMessage: (e as Error).message,
+        });
+      }
+    }
+    return done;
   }
 
   /**

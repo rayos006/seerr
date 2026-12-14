@@ -97,6 +97,8 @@ export const createAudiobookRequest = async (
       status: MediaStatus.PENDING,
       status4k: MediaStatus.UNKNOWN,
     });
+    // The column defaults to now; it should mean "landed in the library".
+    media.mediaAddedAt = null as unknown as Date;
   } else {
     media.status = MediaStatus.PENDING;
   }

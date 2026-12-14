@@ -89,6 +89,29 @@ class ChaptarrAPI extends ExternalAPI {
     ).data;
   }
 
+  /**
+   * When each book's file landed, by Chaptarr book id (earliest file wins).
+   * Pass an author for all their books in one call, or a single book.
+   */
+  public async getFileDates(
+    params: { authorId: number } | { bookId: number }
+  ): Promise<Map<number, Date>> {
+    const files = (
+      await this.axios.get<{ bookId?: number; dateAdded?: string }[]>(
+        '/bookfile',
+        { params }
+      )
+    ).data;
+    const dates = new Map<number, Date>();
+    for (const f of files) {
+      if (!f.bookId || !f.dateAdded) continue;
+      const d = new Date(f.dateAdded);
+      const prev = dates.get(f.bookId);
+      if (!isNaN(d.getTime()) && (!prev || d < prev)) dates.set(f.bookId, d);
+    }
+    return dates;
+  }
+
   public async getQueue(): Promise<ChaptarrQueueItem[]> {
     const res = await this.axios.get<{ records: ChaptarrQueueItem[] }>(
       '/queue',
