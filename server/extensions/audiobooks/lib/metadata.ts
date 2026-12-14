@@ -26,6 +26,20 @@ export const snapshotFromHardcover = (
   releaseYear: book.releaseYear ?? null,
 });
 
+/**
+ * Chaptarr series labels are noisy ("Harry Potter Korean Split-Volume
+ * Paperback #1, Part 1 of 2", "Dune Universe #14"). Take the part before the
+ * first comma of each label and prefer the shortest series name.
+ */
+export const mainSeries = (
+  labels: string[]
+): { name: string; position?: number } | undefined =>
+  labels
+    .map((l) => /^(.+?)\s*#\s*([\d.]+)/.exec(l.split(',')[0].trim()))
+    .filter((m): m is RegExpExecArray => !!m && !!m[1].trim())
+    .map((m) => ({ name: m[1].trim(), position: Number(m[2]) }))
+    .sort((a, b) => a.name.length - b.name.length)[0];
+
 const str = (v: unknown): string | undefined =>
   typeof v === 'string' && v.trim() ? v.trim() : undefined;
 
@@ -40,7 +54,10 @@ export const snapshotFromChaptarr = (
   const narrators = (book.narratorNames as string[] | undefined) ?? [];
   const minutes = book.durationMinutes as number | undefined;
   const release = str(book.releaseDate);
-  const series = (book.seriesTitle as string | undefined)?.split(';')[0];
+  const series = mainSeries(
+    (book.seriesLabels as string[] | undefined) ??
+      String(book.seriesTitle ?? '').split(';')
+  );
   return {
     hardcoverId,
     title: book.title,
@@ -53,8 +70,8 @@ export const snapshotFromChaptarr = (
       null,
     asin: str(book.audibleASIN) ?? str(book.asin) ?? null,
     durationSeconds: minutes ? Math.round(minutes * 60) : null,
-    seriesName: str(series) ?? null,
-    seriesPosition: null,
+    seriesName: series?.name ?? null,
+    seriesPosition: series?.position ?? null,
     releaseYear: release ? Number(release.slice(0, 4)) || null : null,
     chaptarrBookId: book.id ?? null,
     chaptarrAuthorId: book.authorId ?? null,
