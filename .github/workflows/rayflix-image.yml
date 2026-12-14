@@ -1,0 +1,130 @@
+name: Rayflix image
+
+# Builds ghcr.io/rayos006/seerr:rayflix-<run number> (amd64 + arm64) from the
+# rayflix branch. Flux (homie-lab) follows the newest rayflix-N tag.
+#
+# Upstream's Dockerfile builds on Docker Hardened Images (dhi.io), which need
+# a Docker account. The build swaps in the public node:22-alpine image
+# instead, without editing the Dockerfile, so upstream merges stay clean.
+
+on:
+  push:
+    branches: [rayflix]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/seerr
+
+jobs:
+  hooks:
+    name: Check rayflix hooks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: rayflix/check-hooks.sh
+
+  build:
+    name: Build ${{ matrix.arch }}
+    needs: hooks
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            platform: linux/amd64
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            platform: linux/arm64
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Use public node base image
+        run: |
+          grep -q '^FROM dhi.io/node:22-alpine' Dockerfile || {
+            echo "Dockerfile base image changed upstream; update this step"; exit 1; }
+          sed -i -E 's#^FROM dhi\.io/node:22-alpine[^ ]*#FROM docker.io/library/node:22-alpine#' Dockerfile
+          # The hardened image ships /app; the public one does not.
+          sed -i 's#chown node:node /app#mkdir -p /app \&\& chown node:node /app#' Dockerfile
+          grep -n '^FROM\|chown node:node /app' Dockerfile
+
+      - uses: docker/setup-buildx-action@v4.4.1
+
+      - uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Commit timestamp
+        id: ts
+        run: echo "TIMESTAMP=$(git log -1 --pretty=%ct)" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: ${{ matrix.platform }}
+          build-args: |
+            COMMIT_TAG=${{ github.sha }}
+            SOURCE_DATE_EPOCH=${{ steps.ts.outputs.TIMESTAMP }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=rayflix-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=rayflix-${{ matrix.arch }}
+          provenance: false
+
+      - name: Save digest
+        run: |
+          mkdir -p /tmp/digests
+          touch "/tmp/digests/${DIGEST#sha256:}"
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: digest-${{ matrix.arch }}
+          path: /tmp/digests/*
+          retention-days: 1
+
+  publish:
+    name: Publish rayflix-${{ github.run_number }}
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: digest-*
+          path: /tmp/digests
+          merge-multiple: true
+
+      - uses: docker/setup-buildx-action@v4.4.1
+
+      - uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create multi-arch tags
+        working-directory: /tmp/digests
+        run: |
+          docker buildx imagetools create \
+            -t "$IMAGE:rayflix-${{ github.run_number }}" \
+            -t "$IMAGE:rayflix-latest" \
+            $(printf "$IMAGE@sha256:%s " *)
+          docker buildx imagetools inspect "$IMAGE:rayflix-${{ github.run_number }}"
