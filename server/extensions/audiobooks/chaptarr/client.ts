@@ -173,13 +173,23 @@ class ChaptarrAPI extends ExternalAPI {
       const book = await this.getBook(lookup.id);
       const authorId = book.authorId ?? 0;
       if (hasFiles(book)) {
-        return { kind: 'available', bookId: lookup.id, authorId };
+        return {
+          kind: 'available',
+          bookId: lookup.id,
+          authorId,
+          titleSlug: book.titleSlug,
+        };
       }
       await this.setAudiobookMonitored([lookup.id], true);
       if (options.search) {
         await this.searchBooks([lookup.id]);
       }
-      return { kind: 'monitored', bookId: lookup.id, authorId };
+      return {
+        kind: 'monitored',
+        bookId: lookup.id,
+        authorId,
+        titleSlug: book.titleSlug,
+      };
     }
 
     const added = await this.addAudiobook(lookup, options);
@@ -190,6 +200,7 @@ class ChaptarrAPI extends ExternalAPI {
       kind: 'added',
       bookId: added.id,
       authorId: added.authorId ?? 0,
+      titleSlug: added.titleSlug ?? lookup.titleSlug,
     };
   }
 

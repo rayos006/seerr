@@ -48,6 +48,7 @@ export interface ChaptarrBook {
   authorId?: number;
   author?: ChaptarrAuthor;
   foreignBookId: string;
+  titleSlug?: string;
   /** e.g. "hc:427578" when the book is linked to Hardcover. */
   hardcoverBookId?: string | null;
   monitored?: boolean;
@@ -90,10 +91,14 @@ export interface ChaptarrSystemStatus {
   instanceName?: string;
 }
 
-export type ChaptarrRequestOutcome =
-  /** Book already has files: nothing to download. */
-  | { kind: 'available'; bookId: number; authorId: number }
-  /** Existing catalogue entry was monitored (and searched). */
-  | { kind: 'monitored'; bookId: number; authorId: number }
-  /** Book (and author if new) was added. */
-  | { kind: 'added'; bookId: number; authorId: number };
+export interface ChaptarrRequestOutcome {
+  /**
+   * available: book already has files, nothing to download.
+   * monitored: existing catalogue entry was monitored (and searched).
+   * added: book (and author if new) was added.
+   */
+  kind: 'available' | 'monitored' | 'added';
+  bookId: number;
+  authorId: number;
+  titleSlug?: string;
+}
