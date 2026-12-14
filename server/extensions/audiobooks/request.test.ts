@@ -220,9 +220,21 @@ describe('audiobook requests', () => {
       ]
     );
 
+    const imported = new Date('2026-12-14T04:33:13Z');
+    const getFileDates = mock.method(
+      ChaptarrAPI.prototype,
+      'getFileDates',
+      async () =>
+        new Map([
+          [6003, imported],
+          [7001, new Date('2025-03-12T10:00:00Z')],
+        ])
+    );
+
     const result = await chaptarrScanner.run();
     getAuthors.mock.restore();
     getBooks.mock.restore();
+    getFileDates.mock.restore();
 
     assert.deepEqual(result, {
       owned: 3,
@@ -232,6 +244,11 @@ describe('audiobook requests', () => {
     });
 
     assert.equal((await mediaFor(1003)).status, MediaStatus.AVAILABLE);
+    // "Added" is Chaptarr's import time, not the scan time.
+    assert.equal(
+      new Date((await mediaFor(1003)).mediaAddedAt).getTime(),
+      imported.getTime()
+    );
     const request = await getRepository(MediaRequest).findOneOrFail({
       where: { media: { tmdbId: 1003 } },
       relations: { media: true },

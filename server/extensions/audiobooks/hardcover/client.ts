@@ -485,7 +485,7 @@ let instance: HardcoverClient | undefined;
 /** Shared client configured from HARDCOVER_API_TOKEN and CONFIG_DIRECTORY. */
 export const getHardcoverClient = (): HardcoverClient => {
   if (!instance) {
-    const token = process.env.HARDCOVER_API_TOKEN;
+    const token = process.env.HARDCOVER_API_TOKEN?.trim();
     if (!token) {
       throw new HardcoverError('HARDCOVER_API_TOKEN is not set');
     }
