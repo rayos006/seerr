@@ -9,7 +9,7 @@
  *  - falls back to a stale entry when the budget is spent or the API fails.
  */
 import { createHash } from 'node:crypto';
-import { promises as fs } from 'node:fs';
+import { promises as fs, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 import logger from '@server/logger';
@@ -63,6 +63,8 @@ export class HardcoverCache {
   private readonly memory = new Map<string, Entry<unknown>>();
   private readonly inflight = new Map<string, Promise<unknown>>();
   private recentCalls: number[] = [];
+  private hits = 0;
+  private misses = 0;
   private budget?: Budget;
 
   constructor(options: HardcoverCacheOptions) {
@@ -86,8 +88,10 @@ export class HardcoverCache {
   ): Promise<T> {
     const cached = await this.read<T>(key);
     if (cached && cached.expiresAt > this.now()) {
+      this.hits++;
       return cached.data;
     }
+    this.misses++;
 
     const pending = this.inflight.get(key);
     if (pending) {
@@ -109,6 +113,55 @@ export class HardcoverCache {
   }> {
     const budget = await this.loadBudget();
     return { ...budget, limit: this.dailyLimit };
+  }
+
+  /** Hit/miss counts and stored entries, for Settings -> Jobs & Cache. */
+  public stats(): {
+    hits: number;
+    misses: number;
+    keys: number;
+    ksize: number;
+    vsize: number;
+  } {
+    let keys = 0;
+    let vsize = 0;
+    try {
+      for (const file of readdirSync(this.dir)) {
+        if (file === BUDGET_FILE || !file.endsWith('.json')) continue;
+        keys++;
+        vsize += statSync(path.join(this.dir, file)).size;
+      }
+    } catch {
+      // no cache directory yet
+    }
+    return {
+      hits: this.hits,
+      misses: this.misses,
+      keys,
+      ksize: keys * 64,
+      vsize,
+    };
+  }
+
+  /**
+   * Drop every cached response (memory and disk). The daily call count is
+   * kept, so flushing never resets the budget.
+   */
+  public async flush(): Promise<void> {
+    this.memory.clear();
+    this.hits = 0;
+    this.misses = 0;
+    let files: string[] = [];
+    try {
+      files = await fs.readdir(this.dir);
+    } catch {
+      return;
+    }
+    await Promise.all(
+      files
+        .filter((f) => f !== BUDGET_FILE && f.endsWith('.json'))
+        .map((f) => fs.unlink(path.join(this.dir, f)).catch(() => undefined))
+    );
   }
 
   /** Delete disk entries stored more than `maxAgeDays` ago. */

@@ -11,6 +11,7 @@ server/interfaces/api/blocklistInterfaces.ts widened-media-type
 server/interfaces/api/discoverInterfaces.ts widened-media-type
 server/lib/availabilitySync.ts availability-skip
 server/lib/availabilitySync.ts import
+server/lib/cache.ts hardcover-cache
 server/lib/notifications/agents/email.ts notification-label
 server/lib/notifications/agents/email.ts notification-service
 server/lib/notifications/agents/webpush.ts notification-label

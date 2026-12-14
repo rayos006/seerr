@@ -10,7 +10,8 @@ export type AvailableCacheIds =
   | 'github'
   | 'plextv'
   | 'plexwatchlist'
-  | 'tvdb';
+  | 'tvdb'
+  | 'hardcover'; // rayflix-hook: hardcover-cache
 
 const DEFAULT_TTL = 300;
 
@@ -250,6 +251,7 @@ class CacheManager {
       stdTtl: 21600,
       max: TVDB_MAX_KEYS,
     }),
+    hardcover: new Cache('hardcover', 'Hardcover API', { max: 1 }), // rayflix-hook: hardcover-cache
   };
 
   public getCache(id: AvailableCacheIds): Cache {

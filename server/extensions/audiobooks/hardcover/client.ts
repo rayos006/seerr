@@ -14,6 +14,7 @@
 import path from 'node:path';
 
 import { cacheKey, HardcoverCache } from './cache';
+import { registerHardcoverCache } from './cacheStore';
 import type {
   HardcoverAudiobookEdition,
   HardcoverBookDetail,
@@ -491,10 +492,9 @@ export const getHardcoverClient = (): HardcoverClient => {
     const dir = process.env.CONFIG_DIRECTORY
       ? `${process.env.CONFIG_DIRECTORY}/cache/hardcover`
       : path.join(__dirname, '../../../../config/cache/hardcover');
-    instance = new HardcoverClient({
-      token,
-      cache: new HardcoverCache({ dir }),
-    });
+    const cache = new HardcoverCache({ dir });
+    registerHardcoverCache(cache);
+    instance = new HardcoverClient({ token, cache });
   }
   return instance;
 };
