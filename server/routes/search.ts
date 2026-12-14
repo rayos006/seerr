@@ -1,6 +1,7 @@
 import TheMovieDb from '@server/api/themoviedb';
 import type { TmdbSearchMultiResponse } from '@server/api/themoviedb/interfaces';
 import Media from '@server/entity/Media';
+import { withAudiobooks } from '@server/extensions/audiobooks/lib/searchMerge'; // rayflix-hook: import
 import { findSearchProvider } from '@server/lib/search';
 import logger from '@server/logger';
 import { mapSearchResults } from '@server/models/Search';
@@ -41,12 +42,19 @@ searchRoutes.get('/', async (req, res, next) => {
       }))
     );
 
-    return res.status(200).json({
+    const body = {
       page: results.page,
       totalPages: results.total_pages,
       totalResults: results.total_results,
       results: mapSearchResults(results.results, media),
-    });
+    };
+    return res
+      .status(200)
+      .json(
+        searchProvider
+          ? body
+          : await withAudiobooks(body, queryString, req.user)
+      ); // rayflix-hook: search-merge
   } catch (e) {
     logger.debug('Something went wrong retrieving search results', {
       label: 'API',

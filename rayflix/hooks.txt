@@ -26,6 +26,8 @@ server/lib/settings/index.ts settings-type
 server/routes/request.ts request-filter
 server/routes/request.ts request-list-can-remove
 server/routes/request.ts request-list-profile
+server/routes/search.ts import
+server/routes/search.ts search-merge
 server/subscriber/MediaRequestSubscriber.ts decline-single-item
 server/subscriber/MediaRequestSubscriber.ts import
 server/subscriber/MediaRequestSubscriber.ts notify-available
@@ -33,6 +35,8 @@ server/subscriber/MediaRequestSubscriber.ts send-insert
 server/subscriber/MediaRequestSubscriber.ts send-update
 server/subscriber/MediaSubscriber.ts complete-single-item
 server/subscriber/MediaSubscriber.ts import
+src/components/Common/ListView/index.tsx audiobook-card
+src/components/Common/ListView/index.tsx import
 src/components/Common/ListView/index.tsx tmdb-type
 src/components/Discover/DiscoverSliderEdit/index.tsx discover-edit-titles
 src/components/Discover/DiscoverSliderEdit/index.tsx import
@@ -45,6 +49,7 @@ src/components/Discover/index.tsx discover-sliders
 src/components/Discover/index.tsx import
 src/components/Layout/MobileMenu/index.tsx import
 src/components/Layout/MobileMenu/index.tsx mobile-link
+src/components/Layout/SearchInput/index.tsx search-placeholder
 src/components/Layout/Sidebar/index.tsx import
 src/components/Layout/Sidebar/index.tsx menu-message
 src/components/Layout/Sidebar/index.tsx sidebar-link
@@ -55,8 +60,6 @@ src/components/RequestList/index.tsx import
 src/components/RequestList/index.tsx request-filter-option
 src/components/RequestList/index.tsx request-filter-type
 src/components/RequestList/index.tsx request-row
-src/components/Search/index.tsx import
-src/components/Search/index.tsx search-row
 src/components/Settings/SettingsServices.tsx import
 src/components/Settings/SettingsServices.tsx settings-services
 src/components/UserProfile/index.tsx import

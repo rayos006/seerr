@@ -1,7 +1,6 @@
 import Header from '@app/components/Common/Header';
 import ListView from '@app/components/Common/ListView';
 import PageTitle from '@app/components/Common/PageTitle';
-import AudiobookSearchRow from '@app/extensions/audiobooks/AudiobookSearchRow'; // rayflix-hook: import
 import useDiscover from '@app/hooks/useDiscover';
 import ErrorPage from '@app/pages/_error';
 import defineMessages from '@app/utils/defineMessages';
@@ -48,8 +47,6 @@ const Search = () => {
       <div className="mb-5 mt-1">
         <Header>{intl.formatMessage(messages.searchresults)}</Header>
       </div>
-      <AudiobookSearchRow query={router.query.query} />{' '}
-      {/* rayflix-hook: search-row */}
       <ListView
         items={titles}
         isEmpty={isEmpty}

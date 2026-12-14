@@ -1,6 +1,9 @@
 import PersonCard from '@app/components/PersonCard';
 import TitleCard from '@app/components/TitleCard';
 import TmdbTitleCard from '@app/components/TitleCard/TmdbTitleCard';
+import AudiobookResultCard, {
+  isAudiobookResult,
+} from '@app/extensions/audiobooks/AudiobookResultCard'; // rayflix-hook: import
 import { tmdbType } from '@app/extensions/audiobooks/tmdbType'; // rayflix-hook: tmdb-type
 import { Permission, useUser } from '@app/hooks/useUser';
 import useVerticalScroll from '@app/hooks/useVerticalScroll';
@@ -76,6 +79,13 @@ const ListView = ({
           })
           .map((title, index) => {
             let titleCard: React.ReactNode;
+            const book: unknown = title; // rayflix-hook: audiobook-card
+            if (isAudiobookResult(book))
+              return (
+                <li key={`audiobook-${book.id}-${index}`}>
+                  <AudiobookResultCard book={book} />
+                </li>
+              );
 
             switch (title.mediaType) {
               case 'movie':
