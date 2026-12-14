@@ -1,3 +1,4 @@
+import useCoverSrc from '@app/extensions/audiobooks/useCoverSrc';
 import Image from 'next/image';
 
 /**
@@ -14,6 +15,7 @@ const AudiobookCover = ({
   alt?: string;
   className?: string;
 }) => {
+  src = useCoverSrc(src);
   if (!src) {
     return (
       <div className={`absolute inset-0 bg-gray-800 ${className}`}>
