@@ -1,17 +1,20 @@
 import Button from '@app/components/Common/Button';
 import LoadingSpinner from '@app/components/Common/LoadingSpinner';
 import PageTitle from '@app/components/Common/PageTitle';
+import PlayButton from '@app/components/Common/PlayButton';
 import StatusBadge from '@app/components/StatusBadge';
 import AudiobookCover from '@app/extensions/audiobooks/AudiobookCover';
 import AudiobookRequestModal from '@app/extensions/audiobooks/AudiobookRequestModal';
 import type { AudiobookDetail } from '@app/extensions/audiobooks/types';
 import { formatDuration } from '@app/extensions/audiobooks/types';
 import useCoverSrc from '@app/extensions/audiobooks/useCoverSrc';
+import useDeepLinks from '@app/hooks/useDeepLinks';
 import { Permission, useUser } from '@app/hooks/useUser';
 import ErrorPage from '@app/pages/_error';
 import {
   ArrowDownTrayIcon,
   ArrowTopRightOnSquareIcon,
+  PlayIcon,
 } from '@heroicons/react/24/outline';
 import { MediaStatus } from '@server/constants/media';
 import Image from 'next/image';
@@ -34,6 +37,10 @@ const AudiobookDetails = ({ audiobook }: { audiobook?: AudiobookDetail }) => {
     { fallbackData: audiobook, revalidateOnFocus: false }
   );
   const [showRequestModal, setShowRequestModal] = useState(false);
+  const { mediaUrl: plexUrl } = useDeepLinks({
+    mediaUrl: data?.mediaInfo?.mediaUrl,
+    iOSPlexUrl: data?.mediaInfo?.iOSPlexUrl,
+  });
   const cover = useCoverSrc(data?.audiobook?.coverUrl ?? data?.coverUrl);
 
   if (!data && !error) return <LoadingSpinner />;
@@ -122,6 +129,13 @@ const AudiobookDetails = ({ audiobook }: { audiobook?: AudiobookDetail }) => {
           </span>
         </div>
         <div className="media-actions">
+          {plexUrl && (
+            <PlayButton
+              links={[
+                { text: 'Play on Plex', url: plexUrl, svg: <PlayIcon /> },
+              ]}
+            />
+          )}
           {data.serviceUrl && hasPermission(Permission.MANAGE_REQUESTS) && (
             <a href={data.serviceUrl} target="_blank" rel="noreferrer">
               <Button buttonType="ghost">
