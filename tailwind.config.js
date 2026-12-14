@@ -8,6 +8,7 @@ module.exports = {
     './node_modules/@seerr-team/react-tailwindcss-datepicker/dist/index.esm.js',
     './src/pages/**/*.{ts,tsx}',
     './src/components/**/*.{ts,tsx}',
+    './src/extensions/**/*.{ts,tsx}', // rayflix-hook: tailwind-content
   ],
   theme: {
     extend: {

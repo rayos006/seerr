@@ -7,8 +7,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 current() {
-  grep -rn "rayflix-hook:" --include='*.ts' --include='*.tsx' \
-    server src seerr-api.yml 2>/dev/null |
+  grep -rn "rayflix-hook:" --include='*.ts' --include='*.tsx' --include='*.js' \
+    server src seerr-api.yml tailwind.config.js 2>/dev/null |
     grep -v '^server/extensions/' | grep -v '^src/extensions/' |
     sed -E 's/^([^:]+):[0-9]+:.*rayflix-hook: ([a-z0-9-]+).*/\1 \2/' |
     sort -u

@@ -51,6 +51,7 @@ needed) and Chaptarr's server id, book id and slug in `serviceId`,
 | recently-added | `RecentlyAddedSlider` | audiobook media render `AudiobookMediaCard` |
 | settings-services | `Settings/SettingsServices.tsx` | Chaptarr section |
 | sidebar-link, mobile-link, menu-message | `Layout/Sidebar`, `Layout/MobileMenu` | "Audiobooks" nav entry (`/discover/audiobooks`) |
+| tailwind-content | `tailwind.config.js` | scan `src/extensions` for classes |
 | tmdb-type | ListView, PlexWatchlistSlider, RequestBlock, RequestCard, RequestItem, UserProfile | `tmdbType()` narrows props that only ever get movies/series |
 
 `src/i18n/locale/en.json` gains one generated key
