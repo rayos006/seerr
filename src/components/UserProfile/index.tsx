@@ -6,6 +6,8 @@ import RequestCard from '@app/components/RequestCard';
 import Slider from '@app/components/Slider';
 import TmdbTitleCard from '@app/components/TitleCard/TmdbTitleCard';
 import ProfileHeader from '@app/components/UserProfile/ProfileHeader';
+import AudiobookRequest from '@app/extensions/audiobooks/AudiobookRequest'; // rayflix-hook: import
+import { tmdbType } from '@app/extensions/audiobooks/tmdbType'; // rayflix-hook: tmdb-type
 import { Permission, UserType, useUser } from '@app/hooks/useUser';
 import ErrorPage from '@app/pages/_error';
 import defineMessages from '@app/utils/defineMessages';
@@ -312,13 +314,21 @@ const UserProfile = () => {
             <Slider
               sliderKey="requests"
               isLoading={!requests}
-              items={(requests?.results ?? []).map((request) => (
-                <RequestCard
-                  key={`request-slider-item-${request.id}`}
-                  request={request}
-                  onTitleData={updateAvailableTitles}
-                />
-              ))}
+              items={(requests?.results ?? []).map((request) =>
+                request.type === 'audiobook' ? (
+                  <AudiobookRequest
+                    key={`request-slider-item-${request.id}`}
+                    request={request}
+                    variant="card"
+                  /> // rayflix-hook: request-card
+                ) : (
+                  <RequestCard
+                    key={`request-slider-item-${request.id}`}
+                    request={request}
+                    onTitleData={updateAvailableTitles}
+                  />
+                )
+              )}
               placeholder={<RequestCard.Placeholder />}
             />
           </>
@@ -369,7 +379,7 @@ const UserProfile = () => {
                   id={item.tmdbId}
                   key={`watchlist-slider-item-${item.ratingKey}`}
                   tmdbId={item.tmdbId}
-                  type={item.mediaType}
+                  type={tmdbType(item.mediaType)}
                 />
               ))}
             />
@@ -395,7 +405,7 @@ const UserProfile = () => {
                   id={item.id}
                   tmdbId={item.tmdbId}
                   tvdbId={item.tvdbId}
-                  type={item.mediaType}
+                  type={tmdbType(item.mediaType)}
                 />
               ))}
             />

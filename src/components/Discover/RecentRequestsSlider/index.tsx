@@ -1,6 +1,7 @@
 import { sliderTitles } from '@app/components/Discover/constants';
 import RequestCard from '@app/components/RequestCard';
 import Slider from '@app/components/Slider';
+import AudiobookRequest from '@app/extensions/audiobooks/AudiobookRequest'; // rayflix-hook: import
 import { Permission, useUser } from '@app/hooks/useUser';
 import defineMessages from '@app/utils/defineMessages';
 import {
@@ -65,12 +66,20 @@ const RecentRequestsSlider = () => {
       <Slider
         sliderKey="requests"
         isLoading={!requests}
-        items={(requests?.results ?? []).map((request) => (
-          <RequestCard
-            key={`request-slider-item-${request.id}`}
-            request={request}
-          />
-        ))}
+        items={(requests?.results ?? []).map((request) =>
+          request.type === 'audiobook' ? (
+            <AudiobookRequest
+              key={`request-slider-item-${request.id}`}
+              request={request}
+              variant="card"
+            /> // rayflix-hook: request-card
+          ) : (
+            <RequestCard
+              key={`request-slider-item-${request.id}`}
+              request={request}
+            />
+          )
+        )}
         placeholder={<RequestCard.Placeholder />}
       />
     </>

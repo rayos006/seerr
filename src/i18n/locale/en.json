@@ -228,6 +228,7 @@
   "components.Layout.LanguagePicker.displaylanguage": "Display Language",
   "components.Layout.SearchInput.searchPlaceholder": "Search Movies & Series",
   "components.Layout.Sidebar.blocklist": "Blocklist",
+  "components.Layout.Sidebar.browseaudiobooks": "Audiobooks",
   "components.Layout.Sidebar.browsemovies": "Movies",
   "components.Layout.Sidebar.browsetv": "Series",
   "components.Layout.Sidebar.dashboard": "Discover",
