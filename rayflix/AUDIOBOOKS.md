@@ -1,6 +1,6 @@
 # Rayflix: audiobook requests in Seerr
 
-Status: design draft v2, 2026-12-13. Backend: Chaptarr (Readarr fork).
+Status: design v2, 2026-12-13 (permissions simplified). Backend: Chaptarr (Readarr fork).
 Metadata: Hardcover (search, browse, details), Audnexus (narrator/runtime).
 
 ## Goal
@@ -72,7 +72,6 @@ new `hardcoverId` column, means a core migration and edits to every
 | Approve / decline / edit | Same buttons, same endpoints | none (core endpoints, guarded subscriber) |
 | Manage slide-over (admin) | "Open in Chaptarr", remove from Chaptarr, clear data | +1 guard in `ManageSlideOver` |
 | User profile | Audiobook quota next to movie/series quota | +1 slot |
-| User permissions | "Request Audiobooks", "Auto-Approve Audiobooks" toggles | see Permissions |
 | Settings → Services | Chaptarr server card next to Radarr/Sonarr, same modal style (host, API key, test, profiles, root folder) | +1 slot in `SettingsServices` |
 | Settings → Users | Default audiobook quota | +1 slot |
 | Settings → Jobs | "Chaptarr Scan" job, runnable like Radarr/Sonarr Scan | +1 `JobId`, +1 schedule entry |
@@ -93,7 +92,6 @@ Covers are near-square, so audiobook cards are our own `AudiobookCard`
 | `server/lib/availabilitySync.ts` | skip audiobook media (the Chaptarr job owns their availability) |
 | `server/routes/media.ts` | delete-from-service guard → Chaptarr |
 | `server/entity/User.ts` + `QuotaResponse` | add `audiobook` quota |
-| `server/lib/permissions.ts` | permission bits (below) |
 | `server/lib/settings/index.ts` | `chaptarr: ChaptarrSettings[]` (array like radarr/sonarr), `'chaptarr-scan'` JobId |
 | `server/datasource.ts` | `...audiobookEntities` (extension-only tables) |
 | `seerr-api.yml` | add `audiobook` to the `mediaType` enums on `/request` and `/media` |
@@ -112,19 +110,10 @@ notification payloads, `/api/v1/audiobook/*` routes) is new files.
 
 ### Permissions
 
-Only bit `2^29` is free below the 32-bit signed limit, and the `user`
-table stores permissions as a Postgres `integer`, so there's room for
-exactly one new core bit.
-
-- `REQUEST_AUDIOBOOK = 536870912` in the core enum, a real toggle in
-  `PermissionEdit` under "Request" (+1 item).
-- Auto-approve for audiobooks follows `AUTO_APPROVE`, plus a per-user
-  `autoApprove` flag in `audiobook_user_settings`, shown as a toggle
-  under "Auto-Approve" through a slot in `PermissionEdit`.
-
-Risk: upstream takes bit 2^29 later. Startup asserts it's unused by any
-other core permission, so a collision fails loudly rather than granting
-the wrong thing.
+No new permission bits. Every user may request audiobooks (Rayflix
+allows all users to request everything), so the core `REQUEST` permission
+gates audiobook requests and `AUTO_APPROVE` covers auto-approval. No
+`PermissionEdit` changes.
 
 ### Request lifecycle
 
