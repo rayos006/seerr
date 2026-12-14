@@ -56,6 +56,9 @@ const getBookMock = mock.method(
   })
 ).mock;
 
+// Tests share the real config path: never write settings.json from a test.
+mock.method(getSettings(), 'save', async () => undefined);
+
 let app: Express;
 
 const createApp = () => {
