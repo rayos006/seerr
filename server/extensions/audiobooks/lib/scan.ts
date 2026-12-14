@@ -19,7 +19,7 @@ import {
   getChaptarrServers,
 } from '@server/extensions/audiobooks/lib/settings';
 import logger from '@server/logger';
-import { And, IsNull, Like, Not } from 'typeorm';
+import { And, IsNull, Like, MoreThan, Not } from 'typeorm';
 
 export interface ScanResult {
   owned: number;
@@ -209,7 +209,37 @@ class ChaptarrScanner {
         });
       }
     }
+    await this.linkNewToPlex();
     return done;
+  }
+
+  private lastPlexLink = 0;
+
+  /**
+   * Link books that finished in the last day but have no Plex item yet, so
+   * Play on Plex/Plexamp shows up within minutes instead of at the hourly
+   * scan. Plex needs a few minutes to scan the files, so retry every 5.
+   */
+  private async linkNewToPlex(): Promise<void> {
+    if (Date.now() - this.lastPlexLink < 5 * 60_000) return;
+    const waiting = await getRepository(Media).count({
+      where: {
+        mediaType: MediaType.AUDIOBOOK,
+        status: MediaStatus.AVAILABLE,
+        ratingKey: IsNull(),
+        mediaAddedAt: MoreThan(new Date(Date.now() - 24 * 3600_000)),
+      },
+    });
+    if (!waiting) return;
+    this.lastPlexLink = Date.now();
+    try {
+      await linkPlexItems();
+    } catch (e) {
+      logger.debug('Plex link for new audiobooks failed', {
+        label: 'Audiobooks',
+        errorMessage: (e as Error).message,
+      });
+    }
   }
 
   /**
