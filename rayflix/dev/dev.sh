@@ -51,6 +51,15 @@ fi
 source "$HOME/.nvm/nvm.sh" >/dev/null
 nvm use 22 >/dev/null
 
+# Hardcover API token lives outside the repo so it can't be committed.
+HARDCOVER_TOKEN_FILE="$HOME/.config/rayflix/hardcover-token"
+if [[ -f "$HARDCOVER_TOKEN_FILE" ]]; then
+  HARDCOVER_API_TOKEN="$(<"$HARDCOVER_TOKEN_FILE")"
+  export HARDCOVER_API_TOKEN
+else
+  echo "warning: $HARDCOVER_TOKEN_FILE missing; audiobook search will fail" >&2
+fi
+
 # Local SQLite DB in config/db (gitignored). Dev mode builds the schema from
 # entities; the first Plex sign-in by the server owner becomes the admin.
 export PORT=5055

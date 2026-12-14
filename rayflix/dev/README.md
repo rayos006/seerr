@@ -14,7 +14,12 @@ CYPRESS_INSTALL_BINARY=0 pnpm install --frozen-lockfile
 npm_config_build_from_source=true pnpm rebuild sqlite3
 
 python3 rayflix/dev/pull-settings.py      # --force to refresh later
+
+# Hardcover API token (hardcover.app → Settings → API), outside the repo:
+mkdir -p ~/.config/rayflix && (umask 077; cat > ~/.config/rayflix/hardcover-token)
 ```
+
+`dev.sh` exports it as `HARDCOVER_API_TOKEN`.
 
 `pull-settings.py` copies the live `settings.json` into `config/` (gitignored)
 and makes it safe for local use: *arr hostnames point at `127.0.0.1`, every
