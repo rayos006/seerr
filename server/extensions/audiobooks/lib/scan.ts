@@ -84,6 +84,17 @@ class ChaptarrScanner {
       skippedNoHardcoverId: 0,
     };
 
+    // The first scan imports the existing library: those books are not
+    // "recently added". After that, new books get mediaAddedAt so they show
+    // in the Recently Added slider.
+    const initialImport =
+      (await mediaRepository.count({
+        where: {
+          mediaType: MediaType.AUDIOBOOK,
+          status: MediaStatus.AVAILABLE,
+        },
+      })) === 0;
+
     const authors = (await api.getAuthors()).filter(
       (a) => a.id && (a.statistics?.bookFileCount ?? 0) > 0
     );
@@ -109,11 +120,13 @@ class ChaptarrScanner {
             mediaType: MediaType.AUDIOBOOK,
             status: MediaStatus.AVAILABLE,
             status4k: MediaStatus.UNKNOWN,
+            mediaAddedAt: initialImport ? undefined : new Date(),
           });
           result.created++;
         } else if (media.status !== MediaStatus.AVAILABLE) {
           if (media.status === MediaStatus.BLOCKLISTED) continue;
           media.status = MediaStatus.AVAILABLE;
+          media.mediaAddedAt = new Date();
           result.madeAvailable++;
         }
         media.serviceId = server.id;
