@@ -1,4 +1,4 @@
-import { MigrationInterface, QueryRunner } from 'typeorm';
+import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class AddAudiobookMetadata1797214368927 implements MigrationInterface {
   name = 'AddAudiobookMetadata1797214368927';
