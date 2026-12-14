@@ -3,9 +3,9 @@ import LoadingSpinner from '@app/components/Common/LoadingSpinner';
 import PageTitle from '@app/components/Common/PageTitle';
 import StatusBadge from '@app/components/StatusBadge';
 import AudiobookCover from '@app/extensions/audiobooks/AudiobookCover';
+import AudiobookRequestModal from '@app/extensions/audiobooks/AudiobookRequestModal';
 import type { AudiobookDetail } from '@app/extensions/audiobooks/types';
 import { formatDuration } from '@app/extensions/audiobooks/types';
-import useAudiobookRequest from '@app/extensions/audiobooks/useAudiobookRequest';
 import useCoverSrc from '@app/extensions/audiobooks/useCoverSrc';
 import { Permission, useUser } from '@app/hooks/useUser';
 import ErrorPage from '@app/pages/_error';
@@ -15,6 +15,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { MediaStatus } from '@server/constants/media';
 import Image from 'next/image';
+import { useState } from 'react';
 import useSWR from 'swr';
 
 const Fact = ({ label, value }: { label: string; value?: React.ReactNode }) =>
@@ -32,7 +33,7 @@ const AudiobookDetails = ({ audiobook }: { audiobook?: AudiobookDetail }) => {
     audiobook ? `/api/v1/audiobook/${audiobook.id}` : null,
     { fallbackData: audiobook, revalidateOnFocus: false }
   );
-  const { request, isRequesting } = useAudiobookRequest(() => mutate());
+  const [showRequestModal, setShowRequestModal] = useState(false);
   const cover = useCoverSrc(data?.audiobook?.coverUrl ?? data?.coverUrl);
 
   if (!data && !error) return <LoadingSpinner />;
@@ -57,8 +58,17 @@ const AudiobookDetails = ({ audiobook }: { audiobook?: AudiobookDetail }) => {
   return (
     <div className="media-page" style={{ height: 493 }}>
       <PageTitle title={data.title} />
+      <AudiobookRequestModal
+        show={showRequestModal}
+        hardcoverId={data.id}
+        title={data.title}
+        authors={data.authors}
+        coverUrl={data.audiobook?.coverUrl ?? data.coverUrl}
+        onComplete={() => mutate()}
+        onCancel={() => setShowRequestModal(false)}
+      />
       {cover && (
-        <div className="media-page-bg-image">
+        <div className="media-page-bg-image overflow-hidden">
           <Image
             unoptimized
             src={cover}
@@ -123,11 +133,10 @@ const AudiobookDetails = ({ audiobook }: { audiobook?: AudiobookDetail }) => {
           {canRequest && (
             <Button
               buttonType="primary"
-              disabled={isRequesting}
-              onClick={() => request(data.id, data.title)}
+              onClick={() => setShowRequestModal(true)}
             >
               <ArrowDownTrayIcon />
-              <span>{isRequesting ? 'Requesting…' : 'Request'}</span>
+              <span>Request</span>
             </Button>
           )}
         </div>

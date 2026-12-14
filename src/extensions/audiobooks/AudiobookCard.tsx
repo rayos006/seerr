@@ -1,9 +1,8 @@
-import Spinner from '@app/assets/spinner.svg';
 import Button from '@app/components/Common/Button';
 import StatusBadgeMini from '@app/components/Common/StatusBadgeMini';
 import AudiobookCover from '@app/extensions/audiobooks/AudiobookCover';
+import AudiobookRequestModal from '@app/extensions/audiobooks/AudiobookRequestModal';
 import { audiobookUrl } from '@app/extensions/audiobooks/types';
-import useAudiobookRequest from '@app/extensions/audiobooks/useAudiobookRequest';
 import { useIsTouch } from '@app/hooks/useIsTouch';
 import { Permission, useUser } from '@app/hooks/useUser';
 import { ArrowDownTrayIcon } from '@heroicons/react/24/outline';
@@ -35,7 +34,7 @@ const AudiobookCard = ({
   const { hasPermission } = useUser();
   const [showDetail, setShowDetail] = useState(false);
   const [currentStatus, setCurrentStatus] = useState(status);
-  const { request, isRequesting } = useAudiobookRequest(setCurrentStatus);
+  const [showRequestModal, setShowRequestModal] = useState(false);
 
   useEffect(() => setCurrentStatus(status), [status]);
 
@@ -47,6 +46,15 @@ const AudiobookCard = ({
 
   return (
     <div className={canExpand ? 'w-full' : 'w-36 sm:w-36 md:w-44'}>
+      <AudiobookRequestModal
+        show={showRequestModal}
+        hardcoverId={id}
+        title={title}
+        authors={authors}
+        coverUrl={coverUrl}
+        onComplete={setCurrentStatus}
+        onCancel={() => setShowRequestModal(false)}
+      />
       <div
         className={`relative transform-gpu cursor-default overflow-hidden rounded-xl bg-gray-800 outline-none ring-1 transition duration-300 ${
           showDetail
@@ -75,12 +83,6 @@ const AudiobookCard = ({
             </div>
           )}
         </div>
-
-        {isRequesting && (
-          <div className="absolute inset-0 z-40 flex items-center justify-center rounded-xl bg-gray-800/75 text-white">
-            <Spinner className="h-10 w-10" />
-          </div>
-        )}
 
         <div
           className={`absolute inset-0 overflow-hidden rounded-xl transition-opacity duration-300 ${
@@ -134,10 +136,9 @@ const AudiobookCard = ({
                 buttonType="primary"
                 buttonSize="sm"
                 className="h-7 w-full"
-                disabled={isRequesting}
                 onClick={(e) => {
                   e.preventDefault();
-                  request(id, title);
+                  setShowRequestModal(true);
                 }}
               >
                 <ArrowDownTrayIcon />
