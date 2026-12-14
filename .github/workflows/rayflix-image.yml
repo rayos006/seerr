@@ -51,8 +51,13 @@ jobs:
 
       - name: Use public node base image
         run: |
-          grep -q '^FROM dhi.io/node:22-alpine' Dockerfile || {
-            echo "Dockerfile base image changed upstream; update this step"; exit 1; }
+          # Releases use the public image already; develop uses Docker's
+          # hardened one, which needs a login.
+          if ! grep -q '^FROM dhi.io/node' Dockerfile; then
+            grep -q '^FROM node:' Dockerfile || {
+              echo "Dockerfile base image changed upstream; update this step"; exit 1; }
+            exit 0
+          fi
           sed -i -E 's#^FROM dhi\.io/node:22-alpine[^ ]*#FROM docker.io/library/node:22-alpine#' Dockerfile
           # The hardened image ships /app; the public one does not.
           sed -i 's#chown node:node /app#mkdir -p /app \&\& chown node:node /app#' Dockerfile
