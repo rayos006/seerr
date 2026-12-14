@@ -21,6 +21,8 @@ export type AudiobookDetail = HardcoverBookDetail & {
   mediaInfo?: Media;
   /** Chaptarr link, admins only. */
   serviceUrl?: string;
+  /** Opens the book in Plexamp (phones). */
+  plexampUrl?: string;
   /** Served from the local snapshot because Hardcover was unavailable. */
   partial?: boolean;
 };

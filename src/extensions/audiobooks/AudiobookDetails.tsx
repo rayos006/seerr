@@ -8,7 +8,6 @@ import AudiobookRequestModal from '@app/extensions/audiobooks/AudiobookRequestMo
 import type { AudiobookDetail } from '@app/extensions/audiobooks/types';
 import { formatDuration } from '@app/extensions/audiobooks/types';
 import useCoverSrc from '@app/extensions/audiobooks/useCoverSrc';
-import useDeepLinks from '@app/hooks/useDeepLinks';
 import { Permission, useUser } from '@app/hooks/useUser';
 import ErrorPage from '@app/pages/_error';
 import {
@@ -18,7 +17,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { MediaStatus } from '@server/constants/media';
 import Image from 'next/image';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import useSWR from 'swr';
 
 const Fact = ({ label, value }: { label: string; value?: React.ReactNode }) =>
@@ -37,10 +36,18 @@ const AudiobookDetails = ({ audiobook }: { audiobook?: AudiobookDetail }) => {
     { fallbackData: audiobook, revalidateOnFocus: false }
   );
   const [showRequestModal, setShowRequestModal] = useState(false);
-  const { mediaUrl: plexUrl } = useDeepLinks({
-    mediaUrl: data?.mediaInfo?.mediaUrl,
-    iOSPlexUrl: data?.mediaInfo?.iOSPlexUrl,
-  });
+  // Phones: the Plex app no longer plays music, so open Plexamp instead.
+  const [isPhone, setIsPhone] = useState(false);
+  useEffect(
+    () =>
+      setIsPhone(
+        /iPad|iPhone|iPod|Android/.test(navigator.userAgent) ||
+          (navigator.userAgent.includes('Mac') && navigator.maxTouchPoints > 1)
+      ),
+    []
+  );
+  const plexampUrl = isPhone ? data?.plexampUrl : undefined;
+  const plexUrl = plexampUrl ?? data?.mediaInfo?.mediaUrl;
   const cover = useCoverSrc(data?.audiobook?.coverUrl ?? data?.coverUrl);
 
   if (!data && !error) return <LoadingSpinner />;
@@ -134,7 +141,11 @@ const AudiobookDetails = ({ audiobook }: { audiobook?: AudiobookDetail }) => {
           {plexUrl && (
             <PlayButton
               links={[
-                { text: 'Play on Plex', url: plexUrl, svg: <PlayIcon /> },
+                {
+                  text: plexampUrl ? 'Play on Plexamp' : 'Play on Plex',
+                  url: plexUrl,
+                  svg: <PlayIcon />,
+                },
               ]}
             />
           )}

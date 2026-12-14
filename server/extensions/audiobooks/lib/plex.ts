@@ -50,6 +50,22 @@ class AudiobookPlexAPI extends PlexAPI {
  * Lowercase words only, without subtitles, editions, "(Unabridged)" or
  * series suffixes like ", Book 4" / "Vol. 8".
  */
+/**
+ * Plexamp link for a linked book. The Plex mobile app no longer plays music,
+ * and Plexamp opens any listen.plex.tv URL. With source (server machine id)
+ * and key it loads the album straight from the server, so this works for
+ * albums Plex never matched (most audiobooks).
+ */
+export const plexampUrl = (
+  ratingKey?: string | null,
+  machineId = getSettings().plex.machineId
+): string | undefined =>
+  ratingKey && machineId
+    ? `https://listen.plex.tv/album/${encodeURIComponent(ratingKey)}?${new URLSearchParams(
+        { source: machineId, key: `/library/metadata/${ratingKey}` }
+      )}`
+    : undefined;
+
 export const normalizeTitle = (title: string): string =>
   title
     .toLowerCase()

@@ -18,6 +18,7 @@ import {
   isSafeCoverPath,
 } from '@server/extensions/audiobooks/lib/images';
 import { getMetadata } from '@server/extensions/audiobooks/lib/metadata';
+import { plexampUrl } from '@server/extensions/audiobooks/lib/plex';
 import { chaptarrScanner } from '@server/extensions/audiobooks/lib/scan';
 import {
   chaptarrBookUrl,
@@ -308,6 +309,7 @@ router.get<{ id: string }>('/:id', async (req, res, next) => {
       mediaType: MediaType.AUDIOBOOK,
       mediaInfo: media,
       serviceUrl,
+      plexampUrl: plexampUrl(media?.ratingKey),
     });
   } catch (e) {
     // Hardcover down or budget spent: fall back to the local snapshot.
@@ -334,6 +336,7 @@ router.get<{ id: string }>('/:id', async (req, res, next) => {
       mediaType: MediaType.AUDIOBOOK,
       mediaInfo: media,
       serviceUrl,
+      plexampUrl: plexampUrl(media?.ratingKey),
       partial: true,
     });
   }
