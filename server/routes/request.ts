@@ -182,6 +182,11 @@ requestRoutes.get<Record<string, unknown>, RequestResultsResponse>(
             type: MediaType.TV,
           });
           break;
+        case 'audiobook': // rayflix-hook: request-filter
+          query = query.andWhere('request.type = :type', {
+            type: MediaType.AUDIOBOOK,
+          });
+          break;
       }
 
       const [requests, requestCount] = await query
@@ -226,6 +231,8 @@ requestRoutes.get<Record<string, unknown>, RequestResultsResponse>(
       // add profile names to the media requests, with undefined if not found
       let mappedRequests = requests.map((r) => {
         switch (r.type) {
+          case MediaType.AUDIOBOOK: // rayflix-hook: request-list-profile
+            return { ...r, profileName: undefined };
           case MediaType.MOVIE: {
             const profileName = radarrServers
               .find((serverr) => serverr.id === r.serverId)
@@ -251,6 +258,8 @@ requestRoutes.get<Record<string, unknown>, RequestResultsResponse>(
       if (req.user?.hasPermission(Permission.MANAGE_REQUESTS)) {
         mappedRequests = mappedRequests.map((r) => {
           switch (r.type) {
+            case MediaType.AUDIOBOOK: // rayflix-hook: request-list-can-remove
+              return r;
             case MediaType.MOVIE: {
               return {
                 ...r,

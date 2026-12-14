@@ -6565,7 +6565,7 @@ paths:
           name: mediaType
           schema:
             type: string
-            enum: [movie, tv, all]
+            enum: [movie, tv, audiobook, all] # rayflix-hook: openapi-request-filter
             nullable: true
             default: all
       responses:
@@ -6599,7 +6599,7 @@ paths:
               properties:
                 mediaType:
                   type: string
-                  enum: [movie, tv]
+                  enum: [movie, tv, audiobook] # rayflix-hook: openapi-request-body
                   example: movie
                 mediaId:
                   type: number
@@ -6719,7 +6719,7 @@ paths:
               properties:
                 mediaType:
                   type: string
-                  enum: [movie, tv]
+                  enum: [movie, tv, audiobook] # rayflix-hook: openapi-request-body
                 seasons:
                   type: array
                   items:

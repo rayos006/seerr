@@ -8,7 +8,7 @@ export interface WatchlistItem {
   id: number;
   ratingKey: string;
   tmdbId: number;
-  mediaType: 'movie' | 'tv';
+  mediaType: 'movie' | 'tv' | 'audiobook'; // rayflix-hook: widened-media-type
   title: string;
 }
 

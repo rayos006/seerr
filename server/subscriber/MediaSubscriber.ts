@@ -7,6 +7,7 @@ import Media from '@server/entity/Media';
 import { MediaRequest } from '@server/entity/MediaRequest';
 import Season from '@server/entity/Season';
 import SeasonRequest from '@server/entity/SeasonRequest';
+import * as audiobookHooks from '@server/extensions/audiobooks/hooks'; // rayflix-hook: import
 import logger from '@server/logger';
 import { withNestedTransaction } from '@server/utils/nestedTransaction';
 import type {
@@ -73,7 +74,7 @@ export class MediaSubscriber implements EntitySubscriberInterface<Media> {
             MediaStatus.AVAILABLE ||
             event[request.is4k ? 'status4k' : 'status'] ===
               MediaStatus.DELETED) &&
-          event.mediaType === MediaType.MOVIE
+          audiobookHooks.isSingleItem(event.mediaType) // rayflix-hook: complete-single-item
         ) {
           shouldComplete = true;
         } else if (event.mediaType === 'tv') {

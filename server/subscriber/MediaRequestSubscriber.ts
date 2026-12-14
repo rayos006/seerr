@@ -17,6 +17,7 @@ import Media from '@server/entity/Media';
 import { MediaRequest } from '@server/entity/MediaRequest';
 import Season from '@server/entity/Season';
 import SeasonRequest from '@server/entity/SeasonRequest';
+import * as audiobookHooks from '@server/extensions/audiobooks/hooks'; // rayflix-hook: import
 import notificationManager, { Notification } from '@server/lib/notifications';
 import { getSettings } from '@server/lib/settings';
 import logger from '@server/logger';
@@ -910,7 +911,7 @@ export class MediaRequestSubscriber implements EntitySubscriberInterface<MediaRe
     }
 
     if (
-      media.mediaType === MediaType.MOVIE &&
+      audiobookHooks.isSingleItem(media.mediaType) && // rayflix-hook: decline-single-item
       entity.status === MediaRequestStatus.DECLINED &&
       media[statusKey] !== MediaStatus.DELETED
     ) {
@@ -1108,6 +1109,7 @@ export class MediaRequestSubscriber implements EntitySubscriberInterface<MediaRe
     try {
       await this.sendToRadarr(event.entity as MediaRequest, event.manager);
       await this.sendToSonarr(event.entity as MediaRequest, event.manager);
+      await audiobookHooks.sendToChaptarr(event.entity as MediaRequest); // rayflix-hook: send-update
     } catch (e) {
       logger.error('Error while sending to *arr in afterUpdate subscriber', {
         label: 'Media Request',
@@ -1128,6 +1130,10 @@ export class MediaRequestSubscriber implements EntitySubscriberInterface<MediaRe
         if (event.entity.media.mediaType === MediaType.TV) {
           await this.notifyAvailableSeries(event.entity as MediaRequest, event);
         }
+        if (audiobookHooks.isAudiobook(event.entity.media.mediaType))
+          await audiobookHooks.notifyAudiobookAvailable(
+            event.entity as MediaRequest
+          ); // rayflix-hook: notify-available
       }
     } catch (e) {
       logger.error(
@@ -1149,6 +1155,7 @@ export class MediaRequestSubscriber implements EntitySubscriberInterface<MediaRe
     try {
       await this.sendToRadarr(event.entity as MediaRequest, event.manager);
       await this.sendToSonarr(event.entity as MediaRequest, event.manager);
+      await audiobookHooks.sendToChaptarr(event.entity as MediaRequest); // rayflix-hook: send-insert
     } catch (e) {
       logger.error('Error while sending to *arr in afterInsert subscriber', {
         label: 'Media Request',
