@@ -4,6 +4,7 @@ import LoadingSpinner from '@app/components/Common/LoadingSpinner';
 import PageTitle from '@app/components/Common/PageTitle';
 import Tooltip from '@app/components/Common/Tooltip';
 import RequestItem from '@app/components/RequestList/RequestItem';
+import AudiobookRequest from '@app/extensions/audiobooks/AudiobookRequest'; // rayflix-hook: import
 import { useUpdateQueryParams } from '@app/hooks/useUpdateQueryParams';
 import { Permission, useUser } from '@app/hooks/useUser';
 import globalMessages from '@app/i18n/globalMessages';
@@ -51,7 +52,7 @@ type Sort = 'added' | 'modified';
 
 type SortDirection = 'asc' | 'desc';
 
-type MediaType = 'all' | 'movie' | 'tv';
+type MediaType = 'all' | 'movie' | 'tv' | 'audiobook'; // rayflix-hook: request-filter-type
 
 const RequestList = () => {
   const router = useRouter();
@@ -194,6 +195,8 @@ const RequestList = () => {
               <option value="tv">
                 {intl.formatMessage(globalMessages.tvshows)}
               </option>
+              <option value="audiobook">Audiobooks</option>{' '}
+              {/* rayflix-hook: request-filter-option */}
             </select>
           </div>
           <div className="mb-2 flex flex-grow sm:mb-0 sm:mr-2 lg:flex-grow-0">
@@ -313,10 +316,18 @@ const RequestList = () => {
       {data.results.map((request) => {
         return (
           <div className="py-2" key={`request-list-${request.id}`}>
-            <RequestItem
-              request={request}
-              revalidateList={() => revalidate()}
-            />
+            {request.type === 'audiobook' ? (
+              <AudiobookRequest
+                request={request}
+                variant="row"
+                revalidateList={() => revalidate()}
+              /> /* rayflix-hook: request-row */
+            ) : (
+              <RequestItem
+                request={request}
+                revalidateList={() => revalidate()}
+              />
+            )}
           </div>
         );
       })}

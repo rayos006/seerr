@@ -10,6 +10,7 @@ import OverrideRuleModal from '@app/components/Settings/OverrideRule/OverrideRul
 import OverrideRuleTiles from '@app/components/Settings/OverrideRule/OverrideRuleTiles';
 import RadarrModal from '@app/components/Settings/RadarrModal';
 import SonarrModal from '@app/components/Settings/SonarrModal';
+import ChaptarrSettings from '@app/extensions/audiobooks/ChaptarrSettings'; // rayflix-hook: import
 import globalMessages from '@app/i18n/globalMessages';
 import defineMessages from '@app/utils/defineMessages';
 import { Transition } from '@headlessui/react';
@@ -553,6 +554,7 @@ const SettingsServices = () => {
           sonarrServices={sonarrData}
         />
       )}
+      <ChaptarrSettings /> {/* rayflix-hook: settings-services */}
     </>
   );
 };

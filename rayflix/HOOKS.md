@@ -39,3 +39,21 @@ Audiobook media rows store the **Hardcover book id in `media.tmdbId`**
 (lookups are keyed on `(tmdbId, mediaType)`, so no core migration is
 needed) and Chaptarr's server id, book id and slug in `serviceId`,
 `externalServiceId` and `externalServiceSlug`.
+
+## Frontend
+
+| Hook | Where | What |
+|---|---|---|
+| search-row | `Search/index.tsx` | "Audiobooks" row above search results |
+| discover-sliders | `Discover/index.tsx` | Trending / New Audiobooks rows after Recent Requests |
+| request-card | `RecentRequestsSlider`, `UserProfile` | audiobook requests render `AudiobookRequest` cards |
+| request-row, request-filter-* | `RequestList/index.tsx` | audiobook rows, "Audiobooks" type filter |
+| recently-added | `RecentlyAddedSlider` | audiobook media render `AudiobookMediaCard` |
+| settings-services | `Settings/SettingsServices.tsx` | Chaptarr section |
+| sidebar-link, mobile-link, menu-message | `Layout/Sidebar`, `Layout/MobileMenu` | "Audiobooks" nav entry (`/discover/audiobooks`) |
+| tmdb-type | ListView, PlexWatchlistSlider, RequestBlock, RequestCard, RequestItem, UserProfile | `tmdbType()` narrows props that only ever get movies/series |
+
+`src/i18n/locale/en.json` gains one generated key
+(`components.Layout.Sidebar.browseaudiobooks`); re-run `pnpm i18n:extract`
+after a rebase instead of resolving conflicts in it by hand. Extension UI
+text is plain English so it never touches the translation files.
