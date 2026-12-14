@@ -46,15 +46,38 @@ class AudiobookPlexAPI extends PlexAPI {
   }
 }
 
-/** Lowercase words only, without subtitles, editions or "(Unabridged)". */
+/**
+ * Lowercase words only, without subtitles, editions, "(Unabridged)" or
+ * series suffixes like ", Book 4" / "Vol. 8".
+ */
 export const normalizeTitle = (title: string): string =>
   title
     .toLowerCase()
     .replace(/\(.*?\)|\[.*?\]/g, ' ')
     .split(/[:—]| - /)[0]
-    .replace(/^(the|a|an)\s+/, '')
+    .replace(/,?\s*(book|vol\.?|volume|part|#)\s*\d+\s*$/, '')
+    .replace(/&/g, ' and ')
+    .replace(/^\s*(the|a|an)\s+/, '')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
+
+const words = (s: string): Set<string> =>
+  new Set(
+    normalizeTitle(s)
+      .split(' ')
+      .filter((w) => w.length > 1)
+  );
+
+/** Share of the shorter title's words found in the other (0..1). */
+export const titleOverlap = (a: string, b: string): number => {
+  const wa = words(a);
+  const wb = words(b);
+  if (!wa.size || !wb.size) return 0;
+  const [small, big] = wa.size <= wb.size ? [wa, wb] : [wb, wa];
+  let shared = 0;
+  for (const w of small) if (big.has(w)) shared++;
+  return shared / small.size;
+};
 
 const surname = (name: string): string =>
   name.toLowerCase().split(/\s+/).filter(Boolean).pop() ?? '';
@@ -68,14 +91,28 @@ export const matchAlbum = (
   title: string,
   authors: string[]
 ): PlexAlbum | undefined => {
-  const candidates = albums.get(normalizeTitle(title)) ?? [];
-  if (candidates.length <= 1) return candidates[0];
   const names = authors.map(surname).filter(Boolean);
-  return (
-    candidates.find((a) =>
-      names.some((n) => (a.parentTitle ?? '').toLowerCase().includes(n))
-    ) ?? candidates[0]
-  );
+  const byAuthor = (a: PlexAlbum) =>
+    names.some((n) => (a.parentTitle ?? '').toLowerCase().includes(n));
+
+  const candidates = albums.get(normalizeTitle(title)) ?? [];
+  if (candidates.length === 1) return candidates[0];
+  if (candidates.length > 1) return candidates.find(byAuthor) ?? candidates[0];
+
+  // Fallback: the same author's album sharing nearly all title words.
+  let best: PlexAlbum | undefined;
+  let bestScore = 0.8;
+  for (const list of albums.values()) {
+    for (const album of list) {
+      if (!byAuthor(album)) continue;
+      const score = titleOverlap(title, album.title);
+      if (score > bestScore) {
+        best = album;
+        bestScore = score;
+      }
+    }
+  }
+  return best;
 };
 
 /**
@@ -109,10 +146,12 @@ export const linkPlexItems = async (): Promise<number> => {
     relations: { media: true },
   });
   let linked = 0;
+  const unmatched: string[] = [];
   for (const meta of metas) {
     const media = meta.media;
     if (!media || media.mediaType !== MediaType.AUDIOBOOK) continue;
     const album = matchAlbum(byTitle, meta.title, meta.authors);
+    if (!album) unmatched.push(`${meta.title} (${meta.authors.join(', ')})`);
     const ratingKey = album?.ratingKey ?? null;
     if (ratingKey && media.ratingKey !== ratingKey) {
       media.ratingKey = ratingKey;
@@ -125,6 +164,7 @@ export const linkPlexItems = async (): Promise<number> => {
     sections: sections.map((s) => s.title),
     albums: [...byTitle.values()].reduce((n, a) => n + a.length, 0),
     linked,
+    unmatched,
   });
   return linked;
 };

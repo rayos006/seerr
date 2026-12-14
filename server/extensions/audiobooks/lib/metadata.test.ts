@@ -42,3 +42,46 @@ describe('usableCover', () => {
     assert.equal(usableCover(undefined), null);
   });
 });
+
+describe('Plex title matching', () => {
+  it('ignores series suffixes, "&" and subtitles', async () => {
+    const { normalizeTitle, matchAlbum } =
+      await import('@server/extensions/audiobooks/lib/plex');
+    assert.equal(
+      normalizeTitle('Harry Potter and the Goblet of Fire, Book 4'),
+      normalizeTitle('Harry Potter and the Goblet of Fire')
+    );
+    assert.equal(
+      normalizeTitle('Daisy Jones & The Six'),
+      normalizeTitle('Daisy Jones and the Six (Unabridged)')
+    );
+    const album = (title: string, parentTitle: string) => ({
+      ratingKey: title,
+      title,
+      parentTitle,
+    });
+    const albums = new Map([
+      [
+        'x',
+        [
+          album(
+            'How to Talk So Kids Will Listen & Listen So Kids Will Talk',
+            'Adele Faber'
+          ),
+        ],
+      ],
+    ]);
+    assert.equal(
+      matchAlbum(
+        albums,
+        'How to Talk So Kids Will Listen  Listen So Kids Will Talk',
+        ['Adele Faber']
+      )?.parentTitle,
+      'Adele Faber'
+    );
+    assert.equal(
+      matchAlbum(albums, 'Something Else Entirely', ['Adele Faber']),
+      undefined
+    );
+  });
+});

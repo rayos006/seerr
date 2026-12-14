@@ -14,7 +14,7 @@ import StudioSlider from '@app/components/Discover/StudioSlider';
 import TvGenreSlider from '@app/components/Discover/TvGenreSlider';
 import { sliderTitles } from '@app/components/Discover/constants';
 import MediaSlider from '@app/components/MediaSlider';
-import AudiobookDiscoverSliders from '@app/extensions/audiobooks/AudiobookDiscoverSliders'; // rayflix-hook: import
+import AudiobookDiscoverSlider from '@app/extensions/audiobooks/AudiobookDiscoverSlider'; // rayflix-hook: import
 import { encodeURIExtraParams } from '@app/hooks/useDiscover';
 import useToasts from '@app/hooks/useToasts';
 import { Permission, useUser } from '@app/hooks/useUser';
@@ -217,12 +217,12 @@ const Discover = () => {
             sliderComponent = <RecentlyAddedSlider />;
             break;
           case DiscoverSliderType.RECENT_REQUESTS:
-            sliderComponent = (
-              <>
-                <RecentRequestsSlider />
-                <AudiobookDiscoverSliders />
-              </>
-            ); // rayflix-hook: discover-sliders
+            sliderComponent = <RecentRequestsSlider />;
+            break;
+          // rayflix-hook: discover-sliders
+          case DiscoverSliderType.AUDIOBOOK_TRENDING:
+          case DiscoverSliderType.AUDIOBOOK_NEW:
+            sliderComponent = <AudiobookDiscoverSlider type={slider.type} />;
             break;
           case DiscoverSliderType.PLEX_WATCHLIST:
             sliderComponent = <PlexWatchlistSlider />;
