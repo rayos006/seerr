@@ -6,7 +6,7 @@ instance is safe and reachable, and writes config/settings.json (gitignored).
 Secret values are never printed.
 
 Rewrites:
-  - Radarr/Sonarr hostnames -> 127.0.0.1 (reached via dev.sh port-forwards)
+  - Radarr/Sonarr/Chaptarr hostnames -> 127.0.0.1 (reached via dev.sh port-forwards)
   - applicationUrl          -> http://localhost:5055
   - every notification agent disabled (no Discord/email/push to real users)
   - csrfProtection off, trustProxy off (plain http on localhost)
@@ -29,7 +29,7 @@ def main() -> None:
     ).stdout
     s = json.loads(raw)
 
-    for kind in ("radarr", "sonarr"):
+    for kind in ("radarr", "sonarr", "chaptarr"):
         for svc in s.get(kind, []):
             svc["hostname"] = "127.0.0.1"
 
@@ -50,7 +50,7 @@ def main() -> None:
     os.chmod(OUT, 0o600)
 
     print(f"wrote {OUT}")
-    print("  radarr/sonarr ->", [(k, x.get("port"), x.get("baseUrl")) for k in ("radarr", "sonarr") for x in s.get(k, [])])
+    print("  *arrs ->", [(k, x.get("port"), x.get("baseUrl")) for k in ("radarr", "sonarr", "chaptarr") for x in s.get(k, [])])
     print("  plex          ->", s.get("plex", {}).get("ip"), s.get("plex", {}).get("port"))
     print("  notifications -> all disabled")
 

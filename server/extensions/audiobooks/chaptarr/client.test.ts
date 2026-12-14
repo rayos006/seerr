@@ -64,7 +64,12 @@ describe('ChaptarrAPI.requestAudiobook', () => {
 
     const out = await api.requestAudiobook(432766, OPTIONS);
 
-    assert.deepEqual(out, { kind: 'available', bookId: 813, authorId: 12 });
+    assert.deepEqual(out, {
+      kind: 'available',
+      bookId: 813,
+      authorId: 12,
+      titleSlug: undefined,
+    });
     assert.equal(put.mock.callCount(), 0);
     assert.equal(post.mock.callCount(), 0);
   });
@@ -82,7 +87,12 @@ describe('ChaptarrAPI.requestAudiobook', () => {
 
     const out = await api.requestAudiobook(432766, OPTIONS);
 
-    assert.deepEqual(out, { kind: 'monitored', bookId: 813, authorId: 12 });
+    assert.deepEqual(out, {
+      kind: 'monitored',
+      bookId: 813,
+      authorId: 12,
+      titleSlug: undefined,
+    });
     assert.deepEqual(put.mock.calls[0].arguments, [
       '/book/monitor',
       { bookIds: [813], monitored: true, mediaType: 'audiobook' },
@@ -122,7 +132,12 @@ describe('ChaptarrAPI.requestAudiobook', () => {
 
     const out = await api.requestAudiobook(175280, OPTIONS);
 
-    assert.deepEqual(out, { kind: 'added', bookId: 32256, authorId: 114 });
+    assert.deepEqual(out, {
+      kind: 'added',
+      bookId: 32256,
+      authorId: 114,
+      titleSlug: undefined,
+    });
     const [url, body] = post.mock.calls[0].arguments as [string, ChaptarrBook];
     assert.equal(url, '/book');
     assert.equal(body.audiobookMonitored, true);
