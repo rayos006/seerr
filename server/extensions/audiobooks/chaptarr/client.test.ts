@@ -181,3 +181,30 @@ describe('ChaptarrAPI.requestAudiobook', () => {
     await assert.rejects(api.requestAudiobook(1, OPTIONS), /hc:1/);
   });
 });
+
+describe('ChaptarrAPI.getFileDates', () => {
+  it('only dates files that came from a download', async () => {
+    const api = new ChaptarrAPI({
+      url: 'http://chaptarr.test/api/v1',
+      apiKey: 'k',
+    });
+    const get = mock.method(
+      (api as unknown as { axios: { get: () => unknown } }).axios,
+      'get',
+      async () => ({
+        data: [
+          { bookId: 1, dateAdded: '2026-12-13T23:10:01Z', matchProvenance: {} },
+          {
+            bookId: 2,
+            dateAdded: '2026-12-14T04:33:13Z',
+            matchProvenance: { importDownloadId: 'EEE6' },
+          },
+        ],
+      })
+    );
+    const dates = await api.getFileDates({ authorId: 1 });
+    get.mock.restore();
+    assert.deepEqual([...dates.keys()], [2]);
+    assert.equal(dates.get(2)?.toISOString(), '2026-12-14T04:33:13.000Z');
+  });
+});
