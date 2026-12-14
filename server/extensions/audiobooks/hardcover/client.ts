@@ -5,7 +5,11 @@
  * directly. Budget per user action:
  *   search page        1 call  (cached 24h)
  *   book detail        1 call  (cached 7d)
- *   trending page      2 calls (ids + batch, cached 12h / 7d)
+ *   trending           2 calls a day for all pages (cached 12h / 7d)
+ *   popular / new      1 call per page (cached 24h)
+ *
+ * Every list only contains books with an audiobook edition: search filters
+ * in Hardcover's index (has_audiobook), the rest filter in the GraphQL query.
  */
 import path from 'node:path';
 
@@ -24,7 +28,37 @@ const TTL = {
   search: 24 * 3600,
   book: 7 * 24 * 3600,
   trending: 12 * 3600,
+  discover: 24 * 3600,
 } as const;
+
+/** Trending ids fetched per day; audiobooks among them are paged locally. */
+const TRENDING_POOL = 100;
+
+/** GraphQL `where` condition: the book has at least one audiobook edition. */
+const HAS_AUDIOBOOK = `editions: { reading_format_id: { _eq: ${READING_FORMAT_AUDIOBOOK} } }`;
+
+/** Day-granular date range ending today, so cache keys hold for a day. */
+const dayRange = (today: Date, days: number) => ({
+  from: new Date(today.getTime() - days * 86_400_000)
+    .toISOString()
+    .slice(0, 10),
+  to: today.toISOString().slice(0, 10),
+});
+
+const pageOf = <T>(all: T[], page: number, perPage: number) => ({
+  page,
+  totalResults: all.length,
+  totalPages: Math.max(1, Math.ceil(all.length / perPage)),
+  results: all.slice((page - 1) * perPage, page * perPage),
+});
+
+/** For open-ended lists: allow another page while full pages come back. */
+const openPage = <T>(results: T[], page: number, perPage: number) => ({
+  page,
+  totalResults: (page - 1) * perPage + results.length,
+  totalPages: results.length < perPage ? page : page + 1,
+  results,
+});
 
 type FetchFn = typeof fetch;
 
@@ -201,7 +235,11 @@ export class HardcoverClient {
     this.fetchFn = options.fetch ?? fetch;
   }
 
-  /** Search books with an audiobook edition. One cached call per page. */
+  /**
+   * Search books that have an audiobook edition. The filter runs in
+   * Hardcover's search index, so pages are full and totals are accurate.
+   * One cached call per page.
+   */
   public async searchAudiobooks(
     query: string,
     page = 1,
@@ -214,7 +252,8 @@ export class HardcoverClient {
       };
     }>(
       `query Search($q: String!, $page: Int!, $perPage: Int!) {
-        search(query: $q, query_type: "Book", per_page: $perPage, page: $page) { results }
+        search(query: $q, query_type: "Book", per_page: $perPage, page: $page,
+               filter_by: "has_audiobook:true") { results }
       }`,
       { q, page, perPage },
       TTL.search
@@ -224,6 +263,7 @@ export class HardcoverClient {
       page,
       totalResults: found,
       totalPages: Math.ceil(found / perPage),
+      // Index and edition data can briefly disagree; never show a non-audiobook.
       results: data.search.results.hits
         .map((h) => summaryFromSearch(h.document))
         .filter((b) => b.hasAudiobook),
@@ -240,12 +280,17 @@ export class HardcoverClient {
     return data.books_by_pk ? detailFromBook(data.books_by_pk) : undefined;
   }
 
-  /** Summaries for many books in one call, returned in the order given. */
-  public async getBooks(ids: number[]): Promise<HardcoverBookSummary[]> {
+  /**
+   * Summaries for many books in one call, returned in the order given.
+   * Books without an audiobook edition are dropped by the query itself.
+   */
+  public async getAudiobooks(ids: number[]): Promise<HardcoverBookSummary[]> {
     if (ids.length === 0) return [];
     const sorted = [...new Set(ids)].sort((a, b) => a - b);
     const data = await this.query<{ books: RawBook[] }>(
-      `query Books($ids: [Int!]!) { books(where: { id: { _in: $ids } }) { ${SUMMARY_FIELDS} } }`,
+      `query Books($ids: [Int!]!) {
+        books(where: { id: { _in: $ids }, ${HAS_AUDIOBOOK} }) { ${SUMMARY_FIELDS} }
+      }`,
       { ids: sorted },
       TTL.book
     );
@@ -255,32 +300,65 @@ export class HardcoverClient {
       .filter((b): b is HardcoverBookSummary => !!b);
   }
 
-  /** Books trending over the last 30 days that have an audiobook edition. */
+  /**
+   * Audiobooks among the books trending over the last 30 days. The top 100
+   * trending ids are fetched and filtered once a day (2 calls),
+   * then paged in memory, so every page is full of audiobooks.
+   */
   public async trendingAudiobooks(
     page = 1,
     perPage = 20,
     today = new Date()
   ): Promise<HardcoverPage<HardcoverBookSummary>> {
-    // Day granularity keeps the cache key stable for a whole day.
-    const to = today.toISOString().slice(0, 10);
-    const from = new Date(today.getTime() - 30 * 86_400_000)
-      .toISOString()
-      .slice(0, 10);
+    const { from, to } = dayRange(today, 30);
     const data = await this.query<{ books_trending: { ids: number[] } }>(
-      `query Trending($from: date!, $to: date!, $limit: Int!, $offset: Int!) {
-        books_trending(from: $from, to: $to, limit: $limit, offset: $offset) { ids }
+      `query Trending($from: date!, $to: date!, $limit: Int!) {
+        books_trending(from: $from, to: $to, limit: $limit, offset: 0) { ids }
       }`,
-      { from, to, limit: perPage, offset: (page - 1) * perPage },
+      { from, to, limit: TRENDING_POOL },
       TTL.trending
     );
-    const books = await this.getBooks(data.books_trending.ids);
-    return {
-      page,
-      // Trending has no total; allow paging while full pages come back.
-      totalResults: (page - 1) * perPage + data.books_trending.ids.length,
-      totalPages: data.books_trending.ids.length < perPage ? page : page + 1,
-      results: books.filter((b) => b.hasAudiobook),
-    };
+    const all = await this.getAudiobooks(data.books_trending.ids);
+    return pageOf(all, page, perPage);
+  }
+
+  /** Most-read books that have an audiobook edition. 1 cached call per page. */
+  public async popularAudiobooks(
+    page = 1,
+    perPage = 20
+  ): Promise<HardcoverPage<HardcoverBookSummary>> {
+    const data = await this.query<{ books: RawBook[] }>(
+      `query Popular($limit: Int!, $offset: Int!) {
+        books(where: { ${HAS_AUDIOBOOK} }, order_by: { users_count: desc },
+              limit: $limit, offset: $offset) { ${SUMMARY_FIELDS} }
+      }`,
+      { limit: perPage, offset: (page - 1) * perPage },
+      TTL.discover
+    );
+    return openPage(data.books.map(summaryFromBook), page, perPage);
+  }
+
+  /**
+   * Books released in the last 180 days that have an audiobook edition,
+   * most-read first. 1 cached call per page.
+   */
+  public async newAudiobooks(
+    page = 1,
+    perPage = 20,
+    today = new Date()
+  ): Promise<HardcoverPage<HardcoverBookSummary>> {
+    const { from, to } = dayRange(today, 180);
+    const data = await this.query<{ books: RawBook[] }>(
+      `query NewAudiobooks($from: date!, $to: date!, $limit: Int!, $offset: Int!) {
+        books(
+          where: { release_date: { _gte: $from, _lte: $to }, ${HAS_AUDIOBOOK} }
+          order_by: { users_count: desc }, limit: $limit, offset: $offset
+        ) { ${SUMMARY_FIELDS} }
+      }`,
+      { from, to, limit: perPage, offset: (page - 1) * perPage },
+      TTL.discover
+    );
+    return openPage(data.books.map(summaryFromBook), page, perPage);
   }
 
   public usage() {
