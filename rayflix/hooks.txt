@@ -57,3 +57,4 @@ src/components/Settings/SettingsServices.tsx settings-services
 src/components/UserProfile/index.tsx import
 src/components/UserProfile/index.tsx request-card
 src/components/UserProfile/index.tsx tmdb-type
+tailwind.config.js tailwind-content
