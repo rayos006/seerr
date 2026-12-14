@@ -45,7 +45,9 @@ needed) and Chaptarr's server id, book id and slug in `serviceId`,
 | Hook | Where | What |
 |---|---|---|
 | search-row | `Search/index.tsx` | "Audiobooks" row above search results |
-| discover-sliders | `Discover/index.tsx` | Trending / New Audiobooks rows after Recent Requests |
+| discover-types, discover-defaults | `server/constants/discover.ts` | built-in slider types `AUDIOBOOK_TRENDING`/`AUDIOBOOK_NEW` (values 1000+, so upstream additions never collide), created at the bottom (order 1000+) |
+| discover-sliders | `Discover/index.tsx` | renders those slider types |
+| discover-edit-titles | `Discover/DiscoverSliderEdit` | their names in the Discover editor |
 | request-card | `RecentRequestsSlider`, `UserProfile` | audiobook requests render `AudiobookRequest` cards |
 | request-row, request-filter-* | `RequestList/index.tsx` | audiobook rows, "Audiobooks" type filter |
 | recently-added | `RecentlyAddedSlider` | audiobook media render `AudiobookMediaCard` |

@@ -1,3 +1,5 @@
+server/constants/discover.ts discover-defaults
+server/constants/discover.ts discover-types
 server/constants/media.ts media-type
 server/datasource.ts entities
 server/datasource.ts import
@@ -32,6 +34,8 @@ server/subscriber/MediaRequestSubscriber.ts send-update
 server/subscriber/MediaSubscriber.ts complete-single-item
 server/subscriber/MediaSubscriber.ts import
 src/components/Common/ListView/index.tsx tmdb-type
+src/components/Discover/DiscoverSliderEdit/index.tsx discover-edit-titles
+src/components/Discover/DiscoverSliderEdit/index.tsx import
 src/components/Discover/PlexWatchlistSlider/index.tsx tmdb-type
 src/components/Discover/RecentRequestsSlider/index.tsx import
 src/components/Discover/RecentRequestsSlider/index.tsx request-card

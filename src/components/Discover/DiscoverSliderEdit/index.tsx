@@ -7,6 +7,7 @@ import CreateSlider from '@app/components/Discover/CreateSlider';
 import { sliderTitles } from '@app/components/Discover/constants';
 import GenreTag from '@app/components/GenreTag';
 import KeywordTag from '@app/components/KeywordTag';
+import { audiobookSliderTitle } from '@app/extensions/audiobooks/AudiobookDiscoverSlider'; // rayflix-hook: import
 import useToasts from '@app/hooks/useToasts';
 import globalMessages from '@app/i18n/globalMessages';
 import defineMessages from '@app/utils/defineMessages';
@@ -169,6 +170,10 @@ const DiscoverSliderEdit = ({
         return intl.formatMessage(sliderTitles.tmdbmoviestreamingservices);
       case DiscoverSliderType.TMDB_TV_STREAMING_SERVICES:
         return intl.formatMessage(sliderTitles.tmdbtvstreamingservices);
+      // rayflix-hook: discover-edit-titles
+      case DiscoverSliderType.AUDIOBOOK_TRENDING:
+      case DiscoverSliderType.AUDIOBOOK_NEW:
+        return audiobookSliderTitle(slider.type);
       default:
         return 'Unknown Slider';
     }
