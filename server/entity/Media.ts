@@ -10,6 +10,7 @@ import { getRepository } from '@server/datasource';
 import { Blocklist } from '@server/entity/Blocklist';
 import type { User } from '@server/entity/User';
 import { Watchlist } from '@server/entity/Watchlist';
+import { audiobookDownloads } from '@server/extensions/audiobooks/lib/downloads'; // rayflix-hook: import
 import type { DownloadingItem } from '@server/lib/downloadtracker';
 import downloadTracker from '@server/lib/downloadtracker';
 import { Permission } from '@server/lib/permissions';
@@ -428,6 +429,12 @@ class Media {
 
   @AfterLoad()
   public getDownloadingItem(): void {
+    if (this.mediaType === MediaType.AUDIOBOOK)
+      // rayflix-hook: download-status
+      this.downloadStatus = audiobookDownloads(
+        this.serviceId,
+        this.externalServiceId
+      );
     if (this.mediaType === MediaType.MOVIE) {
       if (
         this.externalServiceId !== undefined &&

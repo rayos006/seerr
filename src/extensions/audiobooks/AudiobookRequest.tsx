@@ -90,7 +90,12 @@ const AudiobookRequest = ({
     ) : r.status === MediaRequestStatus.FAILED ? (
       <Badge badgeType="danger">Failed</Badge>
     ) : (
-      <StatusBadge status={r.media.status} title={title} />
+      <StatusBadge
+        status={r.media.status}
+        title={title}
+        downloadItem={r.media.downloadStatus ?? []}
+        inProgress={(r.media.downloadStatus ?? []).length > 0}
+      />
     );
 
   const actions = (

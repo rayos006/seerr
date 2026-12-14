@@ -109,6 +109,8 @@ const AudiobookDetails = ({ audiobook }: { audiobook?: AudiobookDetail }) => {
                 status={status}
                 title={data.title}
                 serviceUrl={data.serviceUrl}
+                downloadItem={data.mediaInfo?.downloadStatus ?? []}
+                inProgress={(data.mediaInfo?.downloadStatus ?? []).length > 0}
               />
             )}
           </div>

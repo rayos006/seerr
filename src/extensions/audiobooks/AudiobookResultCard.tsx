@@ -14,6 +14,7 @@ const AudiobookResultCard = ({ book }: { book: AudiobookResult }) => (
     coverUrl={book.coverUrl}
     year={book.releaseYear}
     status={book.mediaInfo?.status}
+    inProgress={(book.mediaInfo?.downloadStatus ?? []).length > 0}
     canExpand
   />
 );
